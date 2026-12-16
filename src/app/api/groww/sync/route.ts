@@ -55,7 +55,9 @@ async function getAccessToken(): Promise<string> {
   });
   const json = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(json?.error?.message ?? "Groww could not generate an access token.");
-  const token = json?.payload?.access_token ?? json?.access_token;
+  if (json?.status === "FAILURE") throw new Error(json?.error?.message ?? "Groww rejected the token request.");
+  // Groww's documented token endpoint returns `token` at the response root.
+  const token = json?.token ?? json?.payload?.token ?? json?.access_token ?? json?.payload?.access_token;
   if (!token) throw new Error("Groww token response did not contain an access token.");
   return token as string;
 }
