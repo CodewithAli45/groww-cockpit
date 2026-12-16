@@ -1,6 +1,6 @@
 # Groww Cockpit
 
-A mobile-first, dark-mode intraday trading cockpit and automated journal for a single NSE equity trader. It combines a date-based trading plan, previous-day levels, position sizing, a manual trade journal, and read-only Groww account sync.
+A mobile-first intraday trading cockpit with a cool, light-blue palette and automated journal for a single NSE equity trader. It combines a date-based trading plan, previous-day levels, position sizing, a manual trade journal, and read-only Groww account sync. The production app can be installed as a PWA and provides an offline shell fallback.
 
 Orders are always placed manually in the Groww mobile app. This project does not submit, modify, or cancel broker orders.
 
@@ -12,6 +12,7 @@ Orders are always placed manually in the Groww mobile app. This project does not
 - **Trade journal:** manual entry or editing of imported trades, including setup, mistake tag, rule-followed status, MAE/MFE, notes, P&L, charges, and R multiple.
 - **Groww sync:** reads today's orders, positions, and available margin. Completed intraday buy/sell legs are paired and saved to the journal.
 - **NSE levels:** fetches previous completed daily candles from Yahoo Finance for the default NSE watchlist and saves PDH, PDL, and PDC.
+- **Installable PWA:** web manifest, generated app icons, production service worker, online/offline indicator, and an offline fallback screen.
 - **Historical sample trades:** the SQL setup seeds the TATASTEEL and SAIL sandbox trades dated 2026-11-12 and 2026-12-15.
 
 ## Technology
@@ -64,6 +65,14 @@ Orders are always placed manually in the Groww mobile app. This project does not
 6. Open <http://localhost:3000>.
 
 The dashboard loads its plan and journal from Supabase. Without valid Supabase values and the schema, the page displays a setup error and database-backed features remain unavailable.
+
+For installation, deploy over HTTPS and open the site in a supported browser. Chromium browsers show an **Install app** action when the browser allows installation; on iPhone/iPad, use Safari's Share menu and choose **Add to Home Screen**. The service worker caches the app shell and same-origin static assets only. It never caches `/api` responses or Supabase/Groww data. Offline use shows the fallback page; journal data, edits, and sync require a network connection.
+
+## Deploy to Vercel
+
+Import this GitHub repository into Vercel and keep the detected Next.js framework and default build settings. Add the variables from `.env.example` in the Vercel project settings for each environment where you plan to run the app. `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` are needed for the dashboard; set `SUPABASE_SERVICE_ROLE_KEY` for the server-side Groww and NSE sync routes. Groww credentials are optional. Do not add a `NEXT_PUBLIC_` prefix to private keys. Redeploy after changing environment variables.
+
+Vercel serves the app over HTTPS, which is required for service workers and PWA installation. After the first visit, the production service worker installs and enables the app-shell fallback. The app can be installed from a supported browser's install prompt or the Safari Share menu on iOS.
 
 ## Environment variables
 
@@ -152,7 +161,11 @@ src/
   app/
     api/groww/sync/route.ts   # Read-only Groww sync
     api/watchlist/route.ts    # Previous-day market levels
-    globals.css              # Dark theme and Tailwind CSS
+    globals.css              # Light-blue palette and Tailwind CSS
+    manifest.ts              # PWA web manifest
+    pwa-controls.tsx          # Install control and network status
+    icon.tsx                 # Generated app icon
+    apple-icon.tsx           # Generated Apple touch icon
     page.tsx                 # Single-screen dashboard and journal
   lib/
     growwMath.ts             # Charges, P&L, sizing, guardrails
@@ -160,4 +173,7 @@ src/
     supabase/                # Browser, SSR, and service-role helpers
 supabase/
   schema.sql                 # Tables, indexes, and sandbox seed trades
+public/
+  sw.js                      # App-shell service worker (production)
+  offline.html               # Network-unavailable fallback
 ```

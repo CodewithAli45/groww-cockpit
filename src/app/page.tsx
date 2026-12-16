@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type
 import { Activity, CalendarDays, Check, Clock3, Download, RefreshCw, Save, ShieldAlert, Sparkles } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { calculateGrowwTrade, evaluateRiskGuard, istMarketWindow, type TradeSide } from "@/lib/growwMath";
+import PwaControls from "./pwa-controls";
 
 type Watch = { stock: string; pdh: number | null; pdl: number | null; pdc: number | null; ref_vwap: number | null; plan: string; notes: string };
 type Plan = { nifty_bias: string; watchlist: Watch[]; discipline_score: number; eod_lesson: string };
@@ -161,11 +162,12 @@ export default function Home() {
 
   const istDateLabel = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(now);
 
-  return <main className="cockpit min-h-screen bg-[#0B0F14] px-3 pb-8 pt-0 text-slate-100 sm:px-5 lg:px-8">
+  return <main className="cockpit min-h-screen bg-transparent px-3 pb-8 pt-0 text-slate-800 sm:px-5 lg:px-8">
     <div className="mx-auto max-w-[1600px]">
       <header className="topbar flex flex-col gap-3 border-b border-white/[.14] py-3 sm:flex-row sm:items-center sm:justify-between sm:py-3.5">
         <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><Activity size={21}/></div><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-300">Groww Cockpit</p><h1 className="mt-0.5 text-lg font-semibold tracking-tight">Intraday journal <span className="text-slate-600">/</span> <span className="font-normal text-slate-400">{istDateLabel}</span></h1></div></div>
         <div className="flex flex-wrap items-center gap-2">
+          <PwaControls />
           <div className={`flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${clock.isOpen ? "bg-emerald-400/10 text-emerald-300" : "bg-white/[.05] text-slate-400"}`}><Clock3 size={14}/>{clock.label} IST · {clock.isOpen ? "WINDOW OPEN" : "OUTSIDE WINDOW"}</div>
           {liveMargin && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[.04] px-3 text-xs text-slate-400">Groww margin <b className="text-slate-200">{liveMargin}</b></span>}
           {dailyLocked && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-rose-400/10 px-3 text-xs font-bold text-rose-300"><ShieldAlert size={14}/>DAILY LOCKOUT</span>}

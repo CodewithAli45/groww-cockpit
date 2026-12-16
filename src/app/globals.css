@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
-  --background: #0b0f14;
-  --foreground: #f4f6f4;
-  --muted: #909993;
-  --accent: #00d09c;
-  --rule: rgba(148, 163, 184, 0.16);
+  color-scheme: light;
+  --background: #e6f0f5;
+  --foreground: #202a32;
+  --muted: #65717b;
+  --accent: #087654;
+  --rule: rgba(37, 61, 76, 0.2);
 }
 
 * {
@@ -16,10 +16,44 @@
 body {
   min-height: 100vh;
   margin: 0;
-  background: var(--background);
+  background:
+    radial-gradient(ellipse at 8% 0%, rgba(122, 187, 218, 0.25), transparent 34rem),
+    radial-gradient(ellipse at 94% 8%, rgba(121, 167, 204, 0.2), transparent 30rem),
+    var(--background);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+.cockpit .bg-\[\#0b1017\] {
+  background-color: #f4f8fa !important;
+}
+
+.cockpit .text-slate-100 { color: #202a32 !important; }
+.cockpit .text-slate-200 { color: #27343d !important; }
+.cockpit .text-slate-300 { color: #33424d !important; }
+.cockpit .text-slate-400 { color: #4d5b65 !important; }
+.cockpit .text-slate-500 { color: #596771 !important; }
+.cockpit .text-slate-600 { color: #68757e !important; }
+.cockpit .text-slate-700 { color: #4d5b65 !important; }
+.cockpit .text-emerald-300 { color: #087654 !important; }
+.cockpit .text-rose-300 { color: #b42346 !important; }
+.cockpit .text-amber-100,
+.cockpit .text-amber-200 { color: #8b4b14 !important; }
+.cockpit .hover\:text-white:hover { color: #202a32 !important; }
+.cockpit [class*="bg-white/"] { background-color: rgba(43, 53, 62, 0.035) !important; }
+.cockpit [class*="border-white/"] { border-color: rgba(43, 53, 62, 0.18) !important; }
+.cockpit [class*="border-emerald-400/"] { border-color: rgba(8, 118, 84, 0.5) !important; }
+.cockpit [class*="bg-emerald-400/"] { background-color: rgba(8, 118, 84, 0.085) !important; }
+.cockpit [class*="bg-rose-400/"] { background-color: rgba(180, 35, 70, 0.075) !important; }
+.cockpit [class*="bg-amber-400/"] { background-color: rgba(139, 75, 20, 0.075) !important; }
+.cockpit button.bg-emerald-400 {
+  background-color: #087654 !important;
+  color: #f8fafc !important;
+}
+.cockpit button.hover\:bg-emerald-300:hover { background-color: #066345 !important; }
+.cockpit .bg-emerald-400:not(button) { background-color: #2fa77e !important; }
+.cockpit .bg-rose-400 { background-color: #c84460 !important; }
+.cockpit [class*="border-amber-400/"] { border-color: rgba(139, 75, 20, 0.28) !important; }
 
 a {
   color: inherit;
@@ -34,6 +68,21 @@ a {
   min-width: 0;
   background: transparent;
 }
+
+.pwa-control {
+  display: inline-flex;
+  min-height: 2.25rem;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  border: 1px solid var(--rule);
+  padding: 0 0.75rem;
+  color: #33424d;
+  font-size: 0.75rem;
+  font-weight: 650;
+}
+
+.pwa-control:hover { background: rgba(255, 255, 255, 0.42); }
 
 .section-split {
   border-bottom: 1px solid var(--rule);
