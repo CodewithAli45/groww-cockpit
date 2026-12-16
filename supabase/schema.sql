@@ -42,6 +42,11 @@ create index if not exists trades_stock_trade_date_idx on public.trades (stock, 
 alter table public.daily_plans disable row level security;
 alter table public.trades disable row level security;
 
+-- Newer Supabase projects may not grant Data API access to newly created tables by default.
+-- The dashboard uses the anon key directly for this private single-user project.
+grant usage on schema public to anon, authenticated, service_role;
+grant select, insert, update, delete on table public.daily_plans, public.trades to anon, authenticated, service_role;
+
 -- Historical sandbox round trips.
 insert into public.trades
   (trade_date, stock, side, qty, entry_time, entry_price, exit_time, exit_price, planned_sl, setup_type, mistake_tag, rule_followed, notes)

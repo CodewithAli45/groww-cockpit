@@ -17,6 +17,11 @@ const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkat
 const shortTime = (value?: string | null) => !value ? "—" : /^\d{2}:\d{2}$/.test(value) ? value : new Date(value).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
 const timeInput = (value?: string | null) => !value ? "" : /^\d{2}:\d{2}/.test(value) ? value.slice(0, 5) : value.slice(11, 16);
 const blankWatch = (): Watch => ({ stock: "", pdh: null, pdl: null, pdc: null, ref_vwap: null, plan: "", notes: "" });
+function errorMessage(error: unknown, fallback: string) {
+  if (error instanceof Error) return error.message;
+  if (error && typeof error === "object" && "message" in error) return String(error.message);
+  return fallback;
+}
 
 function cardClass(extra = "") { return `rounded-2xl border border-white/[0.07] bg-[#131922] ${extra}`; }
 function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
@@ -65,7 +70,7 @@ export default function Home() {
       setClientReady(true);
       setMessage("");
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "Connect Supabase and run supabase/schema.sql to load your cockpit.");
+      setMessage(errorMessage(error, "Could not load Supabase data. Check the project URL, browser key, table grants, and Data API settings."));
       setClientReady(false);
     } finally { setLoading(false); }
   }, [tradeDate]);
@@ -129,7 +134,7 @@ export default function Home() {
       const { error } = await query;
       if (error) throw error;
       setForm(initialForm); setEditingId(null); setMessage("Trade saved."); await load();
-    } catch (error) { setMessage(error instanceof Error ? error.message : "Could not save trade."); }
+    } catch (error) { setMessage(errorMessage(error, "Could not save trade.")); }
   };
 
   const editTrade = (trade: Trade) => {
@@ -150,7 +155,7 @@ export default function Home() {
       }
       setMessage(label === "groww" ? `Synced ${result.synced} completed round trips.` : `Updated ${result.updated} NSE levels.${result.errors?.length ? ` ${result.errors.join("; ")}` : ""}`);
       await load();
-    } catch (error) { setMessage(error instanceof Error ? error.message : `${label} failed.`); }
+    } catch (error) { setMessage(errorMessage(error, `${label} failed.`)); }
     finally { setBusy(""); }
   };
 

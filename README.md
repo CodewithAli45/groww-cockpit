@@ -89,7 +89,7 @@ The schema creates only two application tables:
 - `daily_plans`: one row per trade date, containing Nifty bias, JSON watchlist, discipline score, and EOD lesson.
 - `trades`: manual or Groww-synced completed round trips, including prices, size, stop/target, execution notes, and journal tags.
 
-The migration adds indexes for trade date and symbol/date, and inserts the two historical sandbox trades. Re-running the SQL does not duplicate those seed trades.
+The migration adds indexes for trade date and symbol/date, grants the Data API roles access to both tables, and inserts the two historical sandbox trades. Re-running the SQL does not duplicate those seed trades. If you ran an earlier copy of the schema before the grants were added, run the updated `supabase/schema.sql` again.
 
 ### Important access model
 
