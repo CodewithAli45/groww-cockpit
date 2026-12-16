@@ -6,6 +6,7 @@
   --foreground: #f4f6f4;
   --muted: #909993;
   --accent: #00d09c;
+  --rule: rgba(148, 163, 184, 0.16);
 }
 
 * {
@@ -25,35 +26,88 @@ a {
   text-decoration: none;
 }
 
-.shell {
-  display: grid;
-  min-height: 100vh;
-  place-items: center;
-  padding: 2rem;
+.cockpit :where(*) {
+  border-radius: 0 !important;
 }
 
-.intro {
-  width: min(100%, 42rem);
+.panel {
+  min-width: 0;
+  background: transparent;
 }
 
-.eyebrow {
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 700;
-  letter-spacing: 0.16em;
-  text-transform: uppercase;
+.section-split {
+  border-bottom: 1px solid var(--rule);
 }
 
-h1 {
-  margin: 1rem 0;
-  font-size: clamp(2.5rem, 8vw, 5rem);
-  letter-spacing: -0.06em;
-  line-height: 1;
+.section-split > .panel {
+  min-width: 0;
+  border-bottom: 1px solid var(--rule);
 }
 
-.description {
-  max-width: 34rem;
-  color: var(--muted);
-  font-size: 1.1rem;
-  line-height: 1.7;
+.section-split > .panel:last-child {
+  border-bottom: 0;
+}
+
+.kpi-grid {
+  border-bottom: 1px solid var(--rule);
+}
+
+.kpi-grid > .panel {
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.kpi-grid > .panel:nth-child(2n) {
+  border-right: 0;
+}
+
+.kpi-grid > .panel:last-child {
+  border-right: 0;
+}
+
+.metric-grid {
+  border-top: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.metric-grid > div {
+  padding: 0.5rem;
+  border-right: 1px solid var(--rule);
+  border-bottom: 1px solid var(--rule);
+}
+
+.metric-grid > div:nth-child(2n) {
+  border-right: 0;
+}
+
+@media (min-width: 640px) {
+  .metric-grid > div:nth-child(2n) {
+    border-right: 1px solid var(--rule);
+  }
+
+  .metric-grid > div:last-child {
+    border-right: 0;
+  }
+}
+
+@media (min-width: 1280px) {
+  .section-split > .panel {
+    border-bottom: 0;
+    padding-right: 1rem;
+  }
+
+  .section-split > .panel + .panel {
+    border-left: 1px solid var(--rule);
+    padding-left: 1rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .kpi-grid > .panel:nth-child(2n) {
+    border-right: 1px solid var(--rule);
+  }
+
+  .kpi-grid > .panel:last-child {
+    border-right: 0;
+  }
 }

@@ -23,11 +23,11 @@ function errorMessage(error: unknown, fallback: string) {
   return fallback;
 }
 
-function cardClass(extra = "") { return `rounded-2xl border border-white/[0.07] bg-[#131922] ${extra}`; }
+function cardClass(extra = "") { return `panel ${extra}`; }
 function Field({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
   return <label className={`grid gap-1.5 ${className}`}><span className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500">{label}</span>{children}</label>;
 }
-const inputClass = "h-10 min-w-0 rounded-lg border border-white/[.09] bg-[#0b1017] px-3 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-400/60";
+const inputClass = "h-9 min-w-0 border border-white/[.12] bg-[#0b1017] px-2.5 text-sm text-slate-100 outline-none placeholder:text-slate-600 focus:border-emerald-400/60";
 const selectClass = `${inputClass} pr-8`;
 
 export default function Home() {
@@ -161,9 +161,9 @@ export default function Home() {
 
   const istDateLabel = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(now);
 
-  return <main className="min-h-screen bg-[#0B0F14] px-3 pb-12 pt-4 text-slate-100 sm:px-6 sm:pt-7 lg:px-10">
-    <div className="mx-auto max-w-[1480px] space-y-4">
-      <header className="flex flex-col gap-4 rounded-2xl border border-white/[.07] bg-[#10161e] p-4 sm:flex-row sm:items-center sm:justify-between sm:p-5">
+  return <main className="cockpit min-h-screen bg-[#0B0F14] px-3 pb-8 pt-0 text-slate-100 sm:px-5 lg:px-8">
+    <div className="mx-auto max-w-[1600px]">
+      <header className="topbar flex flex-col gap-3 border-b border-white/[.14] py-3 sm:flex-row sm:items-center sm:justify-between sm:py-3.5">
         <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><Activity size={21}/></div><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-300">Groww Cockpit</p><h1 className="mt-0.5 text-lg font-semibold tracking-tight">Intraday journal <span className="text-slate-600">/</span> <span className="font-normal text-slate-400">{istDateLabel}</span></h1></div></div>
         <div className="flex flex-wrap items-center gap-2">
           <div className={`flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${clock.isOpen ? "bg-emerald-400/10 text-emerald-300" : "bg-white/[.05] text-slate-400"}`}><Clock3 size={14}/>{clock.label} IST · {clock.isOpen ? "WINDOW OPEN" : "OUTSIDE WINDOW"}</div>
@@ -174,41 +174,41 @@ export default function Home() {
         </div>
       </header>
 
-      {message && <div className="flex items-start justify-between gap-3 rounded-xl border border-amber-400/20 bg-amber-400/[.07] px-4 py-3 text-xs text-amber-100"><span>{message}</span><button onClick={() => setMessage("")} aria-label="Dismiss">×</button></div>}
+      {message && <div className="flex items-start justify-between gap-3 border-b border-amber-400/30 px-2 py-2.5 text-xs text-amber-100"><span>{message}</span><button onClick={() => setMessage("")} aria-label="Dismiss">×</button></div>}
 
-      <section className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-        <Kpi label="Current balance" value={money(balance)} hint="₹1,000 sandbox + all net P&L"/>
+      <section className="kpi-grid grid grid-cols-2 lg:grid-cols-5">
+        <Kpi label="Current balance" value={money(balance)} hint={`${money(sandboxCapital)} sandbox + all net P&L`}/>
         <Kpi label="Today's net P&L" value={money(netToday)} positive={netToday >= 0} hint={`${todayMetrics.length} completed trades`}/>
         <Kpi label="Win rate" value={`${winRate.toFixed(0)}%`} hint={`${wins} wins · ${metrics.length} total`}/>
         <Kpi label="Expectancy / trade" value={money(expectancy)} positive={expectancy >= 0} hint="Average net result"/>
-        <div className={`${cardClass("col-span-2 flex items-center justify-between px-4 py-3 lg:col-span-1")} `}><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-slate-500">Guardrail</p><p className={`mt-1 text-sm font-semibold ${risk.status === "ALLOWED" && !dailyLocked ? "text-emerald-300" : "text-rose-300"}`}>{dailyLocked ? "DAILY LOSS LOCKED" : risk.status === "ALLOWED" ? "RISK CHECK CLEAR" : "ENTRY LOCKED"}</p></div><ShieldAlert className={dailyLocked || risk.status === "LOCKED" ? "text-rose-300" : "text-emerald-300"} size={19}/></div>
+        <div className={cardClass("col-span-2 flex items-center justify-between px-3 py-2.5 lg:col-span-1")}><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-slate-500">Guardrail</p><p className={`mt-1 text-sm font-semibold ${risk.status === "ALLOWED" && !dailyLocked ? "text-emerald-300" : "text-rose-300"}`}>{dailyLocked ? "DAILY LOSS LOCKED" : risk.status === "ALLOWED" ? "RISK CHECK CLEAR" : "ENTRY LOCKED"}</p></div><ShieldAlert className={dailyLocked || risk.status === "LOCKED" ? "text-rose-300" : "text-emerald-300"} size={19}/></div>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[.82fr_1.18fr]">
-        <div className={cardClass("p-4 sm:p-5")}>
-          <div className="mb-4 flex items-start justify-between"><div><SectionTitle icon={<ShieldAlert size={16}/>} title="Pre-trade risk" subtitle="Size the trade before opening Groww"/></div><span className="rounded-md border border-white/[.08] px-2 py-1 text-[10px] text-slate-500">1% RISK CAP</span></div>
-          <div className="grid grid-cols-2 gap-3">
+      <section className="section-split grid xl:grid-cols-[.82fr_1.18fr]">
+        <div className={cardClass("py-3 sm:py-4")}>
+          <div className="mb-3 flex items-start justify-between"><div><SectionTitle icon={<ShieldAlert size={16}/>} title="Pre-trade risk" subtitle="Size the trade before opening Groww"/></div><span className="border border-white/[.12] px-2 py-1 text-[10px] text-slate-500">1% RISK CAP</span></div>
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2.5">
             <Field label="NSE symbol"><input value={riskStock} onChange={(e) => setRiskStock(e.target.value.toUpperCase())} className={inputClass}/></Field>
             <Field label="Side"><select value={riskSide} onChange={(e) => setRiskSide(e.target.value as TradeSide)} className={selectClass}><option>BUY</option><option>SELL</option></select></Field>
             <Field label="Entry price ₹"><input type="number" value={riskEntry} onChange={(e) => setRiskEntry(e.target.value)} placeholder="0.00" className={inputClass}/></Field>
             <Field label="Stop-loss ₹"><input type="number" value={riskStop} onChange={(e) => setRiskStop(e.target.value)} placeholder="Required" className={inputClass}/></Field>
           </div>
-          <div className="mt-4 grid grid-cols-2 gap-2 rounded-xl bg-[#0b1017] p-3 sm:grid-cols-4">
+          <div className="metric-grid mt-3 grid grid-cols-2 sm:grid-cols-4">
             <MiniMetric label="Recommended qty" value={risk.maxSafeQty ? `${risk.maxSafeQty} sh` : "—"} strong/>
             <MiniMetric label="Required 5× margin" value={risk.requiredMargin ? money(risk.requiredMargin) : "—"}/>
             <MiniMetric label="Est. round trip" value={risk.estimatedCharges ? money(risk.estimatedCharges) : "—"}/>
             <MiniMetric label="Breakeven" value={risk.breakevenPrice ? money(risk.breakevenPrice) : "—"}/>
           </div>
-          <div className={`mt-3 flex items-center gap-2 rounded-lg px-3 py-2.5 text-xs font-semibold ${risk.status === "ALLOWED" && !dailyLocked ? "bg-emerald-400/10 text-emerald-300" : "bg-rose-400/10 text-rose-300"}`}>
+          <div className={`mt-3 flex items-center gap-2 border-y border-white/[.10] px-2 py-2 text-xs font-semibold ${risk.status === "ALLOWED" && !dailyLocked ? "text-emerald-300" : "text-rose-300"}`}>
             {risk.status === "ALLOWED" && !dailyLocked ? <Check size={15}/> : <ShieldAlert size={15}/>} {dailyLocked ? "Daily 2% loss cap breached" : risk.reason ?? `GO · max loss ${money(risk.perTradeRiskCap)} at stop`}
           </div>
           <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-600"><label className="flex items-center gap-1.5">Sandbox capital ₹<input aria-label="Sandbox capital" type="number" min="1" value={sandboxCapital} onChange={(e) => setSandboxCapital(Math.max(1, Number(e.target.value) || 1))} className="h-7 w-20 rounded border border-white/[.08] bg-[#0b1017] px-2 text-xs text-slate-300 outline-none focus:border-emerald-400/50"/></label><span>· 1% risk / trade · 2% daily loss limit · NSE intraday charges per leg</span></div>
         </div>
 
-        <div className={cardClass("p-4 sm:p-5")}>
-          <div className="mb-4 flex flex-wrap items-center justify-between gap-3"><SectionTitle icon={<CalendarDays size={16}/>} title="Daily plan & levels" subtitle="Saved per date · autosaves as you edit"/><div className="flex items-center gap-2"><span className="text-[10px] text-slate-500">{saveState}</span><input aria-label="Plan date" type="date" value={tradeDate} onChange={(e) => setTradeDate(e.target.value)} className={`${inputClass} h-9 w-[145px] text-xs`}/></div></div>
+        <div className={cardClass("py-3 sm:py-4")}>
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2"><SectionTitle icon={<CalendarDays size={16}/>} title="Daily plan & levels" subtitle="Saved per date · autosaves as you edit"/><div className="flex items-center gap-2"><span className="text-[10px] text-slate-500">{saveState}</span><input aria-label="Plan date" type="date" value={tradeDate} onChange={(e) => setTradeDate(e.target.value)} className={`${inputClass} w-[145px] text-xs`}/></div></div>
           <div className="mb-3 grid gap-3 sm:grid-cols-[.75fr_1.25fr]"><Field label="Nifty bias"><input value={plan.nifty_bias} onChange={(e) => setPlanValue("nifty_bias", e.target.value)} placeholder="Bullish / Bearish / Range" className={inputClass}/></Field><Field label="EOD lesson"><input value={plan.eod_lesson} onChange={(e) => setPlanValue("eod_lesson", e.target.value)} placeholder="One thing to remember tomorrow…" className={inputClass}/></Field></div>
-          <div className="overflow-x-auto rounded-xl border border-white/[.06]"><table className="w-full min-w-[980px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Stock", "PDH", "PDL", "PDC", "Ref VWAP", "If–then plan", "Notes", ""].map((v) => <th key={v} className="px-2 py-2 font-semibold">{v}</th>)}</tr></thead><tbody>{(plan.watchlist.length ? plan.watchlist : [blankWatch()]).map((row, i) => <tr key={i} className="border-t border-white/[.05]">
+          <div className="overflow-x-auto border-y border-white/[.12]"><table className="w-full min-w-[980px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Stock", "PDH", "PDL", "PDC", "Ref VWAP", "If–then plan", "Notes", ""].map((v) => <th key={v} className="px-2 py-1.5 font-semibold">{v}</th>)}</tr></thead><tbody>{(plan.watchlist.length ? plan.watchlist : [blankWatch()]).map((row, i) => <tr key={i} className="border-t border-white/[.08]">
             <td className="px-1.5 py-1"><input value={row.stock} onChange={(e) => editWatch(i, "stock", e.target.value.toUpperCase())} placeholder="SYMBOL" className="w-[92px] rounded-md bg-transparent px-1.5 py-2 font-semibold text-slate-200 outline-none focus:bg-white/[.04]"/></td>
             {(["pdh", "pdl", "pdc", "ref_vwap"] as const).map((key) => <td key={key} className="px-1 py-1"><input type="number" value={row[key] ?? ""} onChange={(e) => editWatch(i, key, e.target.value)} placeholder="—" className="w-[72px] rounded-md bg-transparent px-1.5 py-2 text-slate-400 outline-none focus:bg-white/[.04]"/></td>)}
             <td className="px-1 py-1"><input value={row.plan} onChange={(e) => editWatch(i, "plan", e.target.value)} placeholder="Above PDH + VWAP…" className="w-full min-w-[220px] rounded-md bg-transparent px-1.5 py-2 text-slate-300 outline-none focus:bg-white/[.04]"/></td><td className="px-1 py-1"><input value={row.notes} onChange={(e) => editWatch(i, "notes", e.target.value)} placeholder="Context" className="w-[120px] rounded-md bg-transparent px-1.5 py-2 text-slate-400 outline-none focus:bg-white/[.04]"/></td><td className="px-1 py-1"><button onClick={() => setPlanValue("watchlist", [...plan.watchlist, blankWatch()])} className="rounded p-1 text-slate-600 hover:text-emerald-300" aria-label="Add watchlist row">+</button></td>
@@ -217,10 +217,10 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="grid gap-4 xl:grid-cols-[.88fr_1.12fr]">
-        <div className={cardClass("p-4 sm:p-5")}>
-          <div className="mb-4 flex items-center justify-between"><SectionTitle icon={<Sparkles size={16}/>} title={editingId ? "Edit trade" : "Quick trade logger"} subtitle="Manual entry or edit a synced Groww round trip"/>{editingId && <button onClick={() => { setEditingId(null); setForm(initialForm); }} className="text-[10px] text-slate-500 hover:text-white">Cancel</button>}</div>
-          <form onSubmit={saveTrade} className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <section className="section-split grid xl:grid-cols-[.88fr_1.12fr]">
+        <div className={cardClass("py-3 sm:py-4")}>
+          <div className="mb-3 flex items-center justify-between"><SectionTitle icon={<Sparkles size={16}/>} title={editingId ? "Edit trade" : "Quick trade logger"} subtitle="Manual entry or edit a synced Groww round trip"/>{editingId && <button onClick={() => { setEditingId(null); setForm(initialForm); }} className="text-[10px] text-slate-500 hover:text-white">Cancel</button>}</div>
+          <form onSubmit={saveTrade} className="grid grid-cols-2 gap-x-3 gap-y-2.5 sm:grid-cols-4">
             <Field label="Stock"><input required value={form.stock} onChange={(e) => updateTradeForm("stock", e.target.value.toUpperCase())} placeholder="SAIL" className={inputClass}/></Field>
             <Field label="Side"><select value={form.side} onChange={(e) => updateTradeForm("side", e.target.value)} className={selectClass}><option>BUY</option><option>SELL</option></select></Field>
             <Field label="Qty"><input type="number" min="1" required value={form.qty} onChange={(e) => updateTradeForm("qty", e.target.value)} className={inputClass}/></Field>
@@ -241,20 +241,20 @@ export default function Home() {
           </form>
         </div>
 
-        <div className={cardClass("p-4 sm:p-5")}>
-          <div className="mb-4 flex flex-wrap items-start justify-between gap-3"><SectionTitle icon={<Activity size={16}/>} title="Trade journal" subtitle={`${shown.length} round trips · estimated Groww charges`}/><select value={filter} onChange={(e) => setFilter(e.target.value)} className={`${selectClass} h-9 w-[145px] text-xs`}><option value="selected">Selected date</option><option value="all">All dates</option></select></div>
-          <div className="overflow-x-auto rounded-xl border border-white/[.06]"><table className="w-full min-w-[720px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Date / Stock", "Side · Qty", "Entry → Exit", "Gross", "Charges", "Net · R", "Mistake", ""].map((x) => <th key={x} className="px-2.5 py-2 font-semibold">{x}</th>)}</tr></thead><tbody>{shown.map(({ trade, ...item }) => <tr key={trade.id} className="border-t border-white/[.05] hover:bg-white/[.015]"><td className="px-2.5 py-2.5"><div className="font-semibold text-slate-200">{trade.stock}</div><div className="mt-0.5 text-[10px] text-slate-600">{trade.trade_date}</div></td><td className="px-2.5 py-2.5"><span className={trade.side === "BUY" ? "text-emerald-300" : "text-rose-300"}>{trade.side}</span><span className="text-slate-500"> · {trade.qty}</span></td><td className="px-2.5 py-2.5 text-slate-400">{money(Number(trade.entry_price))}<span className="px-1 text-slate-700">→</span>{money(Number(trade.exit_price))}<div className="mt-0.5 text-[10px] text-slate-600">{shortTime(trade.entry_time)} – {shortTime(trade.exit_time)}</div></td><td className={`px-2.5 py-2.5 ${item.grossPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.grossPnl)}</td><td className="px-2.5 py-2.5 text-slate-500">{money(item.totalCharges)}</td><td className={`px-2.5 py-2.5 font-semibold ${item.netPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.netPnl)}<div className="text-[10px] font-normal text-slate-600">{item.actualR.toFixed(2)}R</div></td><td className="px-2.5 py-2.5"><span className={`rounded-md px-1.5 py-1 text-[9px] ${trade.mistake_tag === "Clean Execution" ? "bg-emerald-400/[.08] text-emerald-300" : "bg-amber-400/[.08] text-amber-200"}`}>{trade.mistake_tag}</span></td><td className="px-2.5 py-2.5"><button onClick={() => editTrade(trade)} className="rounded-md px-2 py-1 text-[10px] text-slate-500 hover:bg-white/[.06] hover:text-white">Edit</button></td></tr>)}{shown.length === 0 && <tr><td colSpan={8} className="px-3 py-8 text-center text-xs text-slate-600">{loading ? "Loading journal…" : "No trades for this date. Log one or sync Groww."}</td></tr>}</tbody></table></div>
+        <div className={cardClass("py-3 sm:py-4")}>
+          <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><SectionTitle icon={<Activity size={16}/>} title="Trade journal" subtitle={`${shown.length} round trips · estimated Groww charges`}/><select value={filter} onChange={(e) => setFilter(e.target.value)} className={`${selectClass} w-[145px] text-xs`}><option value="selected">Selected date</option><option value="all">All dates</option></select></div>
+          <div className="overflow-x-auto border-y border-white/[.12]"><table className="w-full min-w-[720px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Date / Stock", "Side · Qty", "Entry → Exit", "Gross", "Charges", "Net · R", "Mistake", ""].map((x) => <th key={x} className="px-2 py-1.5 font-semibold">{x}</th>)}</tr></thead><tbody>{shown.map(({ trade, ...item }) => <tr key={trade.id} className="border-t border-white/[.08] hover:bg-white/[.015]"><td className="px-2 py-2"><div className="font-semibold text-slate-200">{trade.stock}</div><div className="mt-0.5 text-[10px] text-slate-600">{trade.trade_date}</div></td><td className="px-2 py-2"><span className={trade.side === "BUY" ? "text-emerald-300" : "text-rose-300"}>{trade.side}</span><span className="text-slate-500"> · {trade.qty}</span></td><td className="px-2 py-2 text-slate-400">{money(Number(trade.entry_price))}<span className="px-1 text-slate-700">→</span>{money(Number(trade.exit_price))}<div className="mt-0.5 text-[10px] text-slate-600">{shortTime(trade.entry_time)} – {shortTime(trade.exit_time)}</div></td><td className={`px-2 py-2 ${item.grossPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.grossPnl)}</td><td className="px-2 py-2 text-slate-500">{money(item.totalCharges)}</td><td className={`px-2 py-2 font-semibold ${item.netPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.netPnl)}<div className="text-[10px] font-normal text-slate-600">{item.actualR.toFixed(2)}R</div></td><td className="px-2 py-2"><span className={`px-1.5 py-1 text-[9px] ${trade.mistake_tag === "Clean Execution" ? "bg-emerald-400/[.08] text-emerald-300" : "bg-amber-400/[.08] text-amber-200"}`}>{trade.mistake_tag}</span></td><td className="px-2 py-2"><button onClick={() => editTrade(trade)} className="px-1.5 py-1 text-[10px] text-slate-500 hover:bg-white/[.06] hover:text-white">Edit</button></td></tr>)}{shown.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-xs text-slate-600">{loading ? "Loading journal…" : "No trades for this date. Log one or sync Groww."}</td></tr>}</tbody></table></div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[.04]"><div className="flex h-full"><span className="h-full bg-rose-400" style={{ width: `${Math.abs(ruleBreakLoss) + Math.max(0, cleanNet) ? Math.abs(ruleBreakLoss) / (Math.abs(ruleBreakLoss) + Math.max(0, cleanNet)) * 100 : 0}%` }}/><span className="h-full flex-1 bg-emerald-400"/></div></div><div className="mt-2 grid grid-cols-2 gap-2"><div className="rounded-lg bg-rose-400/[.06] px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Rule break loss</p><p className="mt-1 text-sm font-semibold text-rose-300">{money(ruleBreakLoss)}</p></div><div className="rounded-lg bg-emerald-400/[.06] px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Clean trade net</p><p className="mt-1 text-sm font-semibold text-emerald-300">{money(cleanNet)}</p></div></div>
         </div>
       </section>
-      <footer className="flex flex-wrap items-center justify-between gap-2 px-1 pb-5 text-[10px] text-slate-700"><span>Read-only Groww sync · Orders placed manually in the Groww app</span><span>{loading ? "Connecting…" : clientReady ? "Supabase connected" : "Supabase setup required"}</span></footer>
+      <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[10px] text-slate-600"><span>Read-only Groww sync · Orders placed manually in the Groww app</span><span>{loading ? "Connecting…" : clientReady ? "Supabase connected" : "Supabase setup required"}</span></footer>
     </div>
   </main>;
 }
 
 function Kpi({ label, value, hint, positive }: { label: string; value: string; hint: string; positive?: boolean }) {
   const color = positive === undefined ? "text-slate-100" : positive ? "text-emerald-300" : "text-rose-300";
-  return <div className={cardClass("px-4 py-3.5")}><p className="text-[9px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><p className={`mt-2 truncate text-xl font-semibold tracking-tight ${color}`}>{value}</p><p className="mt-1 truncate text-[10px] text-slate-600">{hint}</p></div>;
+  return <div className={cardClass("px-3 py-2.5")}><p className="text-[9px] font-bold uppercase tracking-[.14em] text-slate-500">{label}</p><p className={`mt-1.5 truncate text-lg font-semibold tracking-tight ${color}`}>{value}</p><p className="mt-0.5 truncate text-[10px] text-slate-600">{hint}</p></div>;
 }
 function SectionTitle({ icon, title, subtitle }: { icon: ReactNode; title: string; subtitle: string }) {
   return <div className="flex items-start gap-2.5"><div className="mt-0.5 text-emerald-300">{icon}</div><div><h2 className="text-sm font-semibold text-slate-100">{title}</h2><p className="mt-1 text-[10px] text-slate-500">{subtitle}</p></div></div>;
