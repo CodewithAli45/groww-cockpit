@@ -33,11 +33,14 @@ async function getAccessToken(): Promise<string> {
   if (process.env.GROWW_ACCESS_TOKEN) return process.env.GROWW_ACCESS_TOKEN;
   const key = process.env.GROWW_API_KEY;
   const secret = process.env.GROWW_API_SECRET;
+  const configuredTotp = process.env.GROWW_TOTP_SECRET;
+  const tokenCandidate = process.env.GROWW_TOTP_TOKEN;
+  const totpSecret = configuredTotp || (tokenCandidate && tokenCandidate.length >= 16 && /^[A-Z2-7]+=*$/i.test(tokenCandidate) ? tokenCandidate : undefined);
   if (!key) throw new Error("Missing Groww API credentials. Add GROWW_ACCESS_TOKEN or GROWW_API_KEY.");
   const body: Record<string, string> = {};
-  if (process.env.GROWW_TOTP_SECRET) {
+  if (totpSecret) {
     body.key_type = "totp";
-    body.totp = totp(process.env.GROWW_TOTP_SECRET);
+    body.totp = totp(totpSecret);
   } else if (secret) {
     const timestamp = Math.floor(Date.now() / 1000).toString();
     body.key_type = "approval";

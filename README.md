@@ -72,11 +72,11 @@ Copy `.env.example` to `.env.local`. `.env.local` is ignored by Git.
 | Variable | Required | Description |
 | --- | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Yes | Supabase project URL. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Yes | Supabase anon key used by the browser client. |
-| `SUPABASE_SERVICE_ROLE_KEY` | For sync endpoints | Server-only service-role key used by Groww and watchlist route handlers. Never expose it in a `NEXT_PUBLIC_*` variable. |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` or `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Yes | Supabase anon/publishable key used by the browser client. |
+| `SUPABASE_SERVICE_ROLE_KEY` | For sync endpoints | Server-only service-role key used by Groww and watchlist route handlers. `SUPABASE_SECRET_KEY` and the existing misspelled `SUPABASE_SECRETE_KEY` are also accepted. Never expose any of these in a `NEXT_PUBLIC_*` variable. |
 | `GROWW_API_KEY` | For generated tokens | Groww Trade API key. |
 | `GROWW_API_SECRET` | Optional | Used with the API key to request a token through Groww's checksum/approval flow. |
-| `GROWW_TOTP_SECRET` | Optional | Base32 TOTP secret. When configured with the API key, the sync route generates a TOTP code server-side. |
+| `GROWW_TOTP_SECRET` | Optional | Base32 TOTP secret. When configured with the API key, the sync route generates a TOTP code server-side. A base32 value in `GROWW_TOTP_TOKEN` is also accepted; a rotating six-digit OTP is not a reusable secret. |
 | `GROWW_ACCESS_TOKEN` | Optional | Daily access token. When present, it takes precedence over generated tokens. |
 | `NSE_MARKET_DATA_URL` | Optional | Yahoo-compatible chart URL template. Include `{symbol}`; it is replaced with an NSE Yahoo symbol such as `SAIL.NS`. Leave blank to use Yahoo Finance's default chart URL. |
 
