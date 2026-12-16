@@ -13,7 +13,8 @@ export default function manifest(): MetadataRoute.Manifest {
     theme_color: "#e6f0f5",
     categories: ["finance", "productivity"],
     icons: [
-      { src: "/icon", sizes: "512x512", type: "image/png", purpose: "any maskable" },
+      { src: "/icon", sizes: "512x512", type: "image/png", purpose: "any" },
+      { src: "/icon", sizes: "512x512", type: "image/png", purpose: "maskable" },
       { src: "/apple-icon", sizes: "180x180", type: "image/png", purpose: "any" },
     ],
   };
