@@ -50,8 +50,8 @@ grant select, insert, update, delete on table public.daily_plans, public.trades 
 -- Historical sandbox round trips.
 insert into public.trades
   (trade_date, stock, side, qty, entry_time, entry_price, exit_time, exit_price, planned_sl, setup_type, mistake_tag, rule_followed, notes)
-select '2026-11-12', 'TATASTEEL', 'SELL', 5, null, 160.32, null, 161.06, null, 'Unplanned', 'Clean Execution', true, 'Historical sandbox trade'
+select date '2026-11-12', 'TATASTEEL', 'SELL', 5, null, 160.32, null, 161.06, null, 'Unplanned', 'Clean Execution', true, 'Historical sandbox trade'
 where not exists (select 1 from public.trades where trade_date = '2026-11-12' and stock = 'TATASTEEL' and side = 'SELL' and qty = 5 and entry_price = 160.32 and exit_price = 161.06)
 union all
-select '2026-12-15', 'SAIL', 'SELL', 20, null, 154.93, null, 155.70, 155.70, 'Unplanned', 'Against VWAP', false, 'Historical sandbox trade'
+select date '2026-12-15', 'SAIL', 'SELL', 20, null, 154.93, null, 155.70, 155.70, 'Unplanned', 'Against VWAP', false, 'Historical sandbox trade'
 where not exists (select 1 from public.trades where trade_date = '2026-12-15' and stock = 'SAIL' and side = 'SELL' and qty = 20 and entry_price = 154.93 and exit_price = 155.70);
