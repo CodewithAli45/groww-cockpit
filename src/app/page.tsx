@@ -15,6 +15,15 @@ const setupOptions = ["VWAP Pullback", "PDH/PDL Breakout", "15m ORB", "Unplanned
 const mistakeOptions = ["Clean Execution", "Against VWAP", "Chased Candle", "Late / No SL", "Oversized", "Early Exit"];
 const money = (n: number) => `₹${n.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 const todayIST = () => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+const formatDateDMY = (value: string | Date) => {
+  if (typeof value === "string") {
+    const match = value.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (match) return `${match[3]}/${match[2]}/${match[1]}`;
+  }
+  const parts = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", day: "2-digit", month: "2-digit", year: "numeric" }).formatToParts(value as Date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
+  return `${get("day")}/${get("month")}/${get("year")}`;
+};
 const shortTime = (value?: string | null) => !value ? "—" : /^\d{2}:\d{2}$/.test(value) ? value : new Date(value).toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit" });
 const timeInput = (value?: string | null) => !value ? "" : /^\d{2}:\d{2}/.test(value) ? value.slice(0, 5) : value.slice(11, 16);
 const blankWatch = (): Watch => ({ stock: "", pdh: null, pdl: null, pdc: null, ref_vwap: null, plan: "", notes: "" });
@@ -171,7 +180,7 @@ export default function Home() {
     finally { setBusy(""); }
   };
 
-  const istDateLabel = new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", weekday: "short", day: "2-digit", month: "short", year: "numeric" }).format(now);
+  const istDateLabel = formatDateDMY(now);
 
   return <main className="cockpit min-h-screen bg-transparent px-3 pb-8 pt-0 text-slate-800 sm:px-5 lg:px-8">
     <div className="mx-auto max-w-[1600px]">
@@ -182,7 +191,7 @@ export default function Home() {
           <div className={`flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold tabular-nums ${clock.isOpen ? "bg-emerald-400/10 text-emerald-300" : "bg-white/[.05] text-slate-400"}`}><Clock3 size={14}/><span className="min-w-[72px]">{clock.label}</span><span className="text-slate-500">IST</span><span className="hidden sm:inline">· {clock.isOpen ? "WINDOW OPEN" : "OUTSIDE WINDOW"}</span></div>
           <button type="button" onClick={() => { const [y, m] = tradeDate.split("-").map(Number); setCalendarMonth(new Date(Date.UTC(y, m - 1, 1))); setCalendarOpen(true); }} className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[.04] px-3 text-xs font-semibold text-slate-200 hover:bg-white/[.08]">
             <CalendarDays size={14} className="text-emerald-300"/>
-            <span>{new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).format(now)}</span>
+            <span>{formatDateDMY(now)}</span>
           </button>
           {liveMargin && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[.04] px-3 text-xs text-slate-400">Groww margin <b className="text-slate-200">{liveMargin}</b></span>}
           {dailyLocked && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-rose-400/10 px-3 text-xs font-bold text-rose-300"><ShieldAlert size={14}/>DAILY LOCKOUT</span>}
@@ -260,7 +269,7 @@ export default function Home() {
 
         <div className={cardClass("py-3 sm:py-4")}>
           <div className="mb-3 flex flex-wrap items-start justify-between gap-2"><SectionTitle icon={<Activity size={16}/>} title="Trade journal" subtitle={`${shown.length} round trips · estimated Groww charges`}/><select value={filter} onChange={(e) => setFilter(e.target.value)} className={`${selectClass} w-[145px] text-xs`}><option value="selected">Selected date</option><option value="all">All dates</option></select></div>
-          <div className="overflow-x-auto border-y border-white/[.12]"><table className="w-full min-w-[720px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Date / Stock", "Side · Qty", "Entry → Exit", "Gross", "Charges", "Net · R", "Mistake", ""].map((x) => <th key={x} className="px-2 py-1.5 font-semibold">{x}</th>)}</tr></thead><tbody>{shown.map(({ trade, ...item }) => <tr key={trade.id} className="border-t border-white/[.08] hover:bg-white/[.015]"><td className="px-2 py-2"><div className="font-semibold text-slate-200">{trade.stock}</div><div className="mt-0.5 text-[10px] text-slate-600">{trade.trade_date}</div></td><td className="px-2 py-2"><span className={trade.side === "BUY" ? "text-emerald-300" : "text-rose-300"}>{trade.side}</span><span className="text-slate-500"> · {trade.qty}</span></td><td className="px-2 py-2 text-slate-400">{money(Number(trade.entry_price))}<span className="px-1 text-slate-700">→</span>{money(Number(trade.exit_price))}<div className="mt-0.5 text-[10px] text-slate-600">{shortTime(trade.entry_time)} – {shortTime(trade.exit_time)}</div></td><td className={`px-2 py-2 ${item.grossPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.grossPnl)}</td><td className="px-2 py-2 text-slate-500">{money(item.totalCharges)}</td><td className={`px-2 py-2 font-semibold ${item.netPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.netPnl)}<div className="text-[10px] font-normal text-slate-600">{item.actualR.toFixed(2)}R</div></td><td className="px-2 py-2"><span className={`px-1.5 py-1 text-[9px] ${trade.mistake_tag === "Clean Execution" ? "bg-emerald-400/[.08] text-emerald-300" : "bg-amber-400/[.08] text-amber-200"}`}>{trade.mistake_tag}</span></td><td className="px-2 py-2"><button onClick={() => editTrade(trade)} className="px-1.5 py-1 text-[10px] text-slate-500 hover:bg-white/[.06] hover:text-white">Edit</button></td></tr>)}{shown.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-xs text-slate-600">{loading ? "Loading journal…" : "No trades for this date. Log one or sync Groww."}</td></tr>}</tbody></table></div>
+          <div className="overflow-x-auto border-y border-white/[.12]"><table className="w-full min-w-[720px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Date / Stock", "Side · Qty", "Entry → Exit", "Gross", "Charges", "Net · R", "Mistake", ""].map((x) => <th key={x} className="px-2 py-1.5 font-semibold">{x}</th>)}</tr></thead><tbody>{shown.map(({ trade, ...item }) => <tr key={trade.id} className="border-t border-white/[.08] hover:bg-white/[.015]"><td className="px-2 py-2"><div className="font-semibold text-slate-200">{trade.stock}</div><div className="mt-0.5 text-[10px] text-slate-600">{formatDateDMY(trade.trade_date)}</div></td><td className="px-2 py-2"><span className={trade.side === "BUY" ? "text-emerald-300" : "text-rose-300"}>{trade.side}</span><span className="text-slate-500"> · {trade.qty}</span></td><td className="px-2 py-2 text-slate-400">{money(Number(trade.entry_price))}<span className="px-1 text-slate-700">→</span>{money(Number(trade.exit_price))}<div className="mt-0.5 text-[10px] text-slate-600">{shortTime(trade.entry_time)} – {shortTime(trade.exit_time)}</div></td><td className={`px-2 py-2 ${item.grossPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.grossPnl)}</td><td className="px-2 py-2 text-slate-500">{money(item.totalCharges)}</td><td className={`px-2 py-2 font-semibold ${item.netPnl >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(item.netPnl)}<div className="text-[10px] font-normal text-slate-600">{item.actualR.toFixed(2)}R</div></td><td className="px-2 py-2"><span className={`px-1.5 py-1 text-[9px] ${trade.mistake_tag === "Clean Execution" ? "bg-emerald-400/[.08] text-emerald-300" : "bg-amber-400/[.08] text-amber-200"}`}>{trade.mistake_tag}</span></td><td className="px-2 py-2"><button onClick={() => editTrade(trade)} className="px-1.5 py-1 text-[10px] text-slate-500 hover:bg-white/[.06] hover:text-white">Edit</button></td></tr>)}{shown.length === 0 && <tr><td colSpan={8} className="px-3 py-6 text-center text-xs text-slate-600">{loading ? "Loading journal…" : "No trades for this date. Log one or sync Groww."}</td></tr>}</tbody></table></div>
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[.04]"><div className="flex h-full"><span className="h-full bg-rose-400" style={{ width: `${Math.abs(ruleBreakLoss) + Math.max(0, cleanNet) ? Math.abs(ruleBreakLoss) / (Math.abs(ruleBreakLoss) + Math.max(0, cleanNet)) * 100 : 0}%` }}/><span className="h-full flex-1 bg-emerald-400"/></div></div><div className="mt-2 grid grid-cols-2 gap-2"><div className="rounded-lg bg-rose-400/[.06] px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Rule break loss</p><p className="mt-1 text-sm font-semibold text-rose-300">{money(ruleBreakLoss)}</p></div><div className="rounded-lg bg-emerald-400/[.06] px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Clean trade net</p><p className="mt-1 text-sm font-semibold text-emerald-300">{money(cleanNet)}</p></div></div>
         </div>
       </section>
@@ -319,7 +328,7 @@ export default function Home() {
             </div>
             <div className="mt-4 flex items-center justify-between border-t border-white/[.08] pt-3 text-[10px]">
               <div className="flex items-center gap-3 text-slate-500"><span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-400"/>Today</span><span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-emerald-400/70"/>Plan date</span></div>
-              <div className="font-mono text-slate-400 tabular-nums">{clock.label} IST</div>
+              <div className="font-mono text-slate-400 tabular-nums">{formatDateDMY(tradeDate)} · {clock.label} IST</div>
             </div>
           </div>
         </div>
