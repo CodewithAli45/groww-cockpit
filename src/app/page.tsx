@@ -255,7 +255,7 @@ export default function Home() {
           <p className="mt-0.5 truncate text-[10px] text-slate-600">Capital {money(sandboxCapital)} {totalNet >= 0 ? "+" : "−"} {money(Math.abs(totalNet))} P&amp;L</p>
         </div>
         <Kpi label="Today's net P&L" value={money(netToday)} positive={netToday >= 0} hint={`${todayMetrics.length} completed trades`}/>
-        <Kpi label="Win rate" value={`${winRate.toFixed(0)}%`} hint={`${wins} wins · ${metrics.length} total`}/>
+        <Kpi label="Win rate" value={`${winRate.toFixed(2)}%`} hint={`${wins} wins · ${metrics.length} total`}/>
         <Kpi label="Expectancy / trade" value={money(expectancy)} positive={expectancy >= 0} hint="Average net result"/>
         <div className={cardClass("col-span-2 flex items-center justify-between px-3 py-2.5 lg:col-span-1")}><div><p className="text-[10px] font-bold uppercase tracking-[.13em] text-slate-500">Guardrail</p><p className={`mt-1 text-sm font-semibold ${risk.status === "ALLOWED" && !dailyLocked ? "text-emerald-300" : "text-rose-300"}`}>{dailyLocked ? "DAILY LOSS LOCKED" : risk.status === "ALLOWED" ? "RISK CHECK CLEAR" : "ENTRY LOCKED"}</p></div><ShieldAlert className={dailyLocked || risk.status === "LOCKED" ? "text-rose-300" : "text-emerald-300"} size={19}/></div>
       </section>
