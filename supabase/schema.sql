@@ -36,16 +36,27 @@ create table if not exists public.trades (
   created_at timestamptz not null default now()
 );
 
+create table if not exists public.app_settings (
+  id text primary key default 'default',
+  sandbox_capital numeric(12,2) not null default 0,
+  updated_at timestamptz not null default now()
+);
+
 create index if not exists trades_trade_date_idx on public.trades (trade_date desc);
 create index if not exists trades_stock_trade_date_idx on public.trades (stock, trade_date desc);
 
 alter table public.daily_plans disable row level security;
 alter table public.trades disable row level security;
+alter table public.app_settings disable row level security;
 
 -- Newer Supabase projects may not grant Data API access to newly created tables by default.
 -- The dashboard uses the anon key directly for this private single-user project.
 grant usage on schema public to anon, authenticated, service_role;
-grant select, insert, update, delete on table public.daily_plans, public.trades to anon, authenticated, service_role;
+grant select, insert, update, delete on table public.daily_plans, public.trades, public.app_settings to anon, authenticated, service_role;
+
+insert into public.app_settings (id, sandbox_capital)
+values ('default', 0)
+on conflict (id) do nothing;
 
 -- Historical sandbox round trips.
 insert into public.trades

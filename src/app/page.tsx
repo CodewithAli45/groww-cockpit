@@ -98,16 +98,44 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [load]);
   useEffect(() => {
-    const saved = window.localStorage.getItem("groww-cockpit-capital");
-    if (saved !== null) {
-      const value = Number(saved);
-      if (Number.isFinite(value) && value >= 0) setSandboxCapital(value);
-    }
-    setCapitalLoaded(true);
+    let cancelled = false;
+    const loadCapital = async () => {
+      const local = window.localStorage.getItem("groww-cockpit-capital");
+      const localValue = local !== null && Number.isFinite(Number(local)) && Number(local) >= 0 ? Number(local) : 0;
+      try {
+        const db = createSupabaseBrowserClient();
+        const { data, error } = await db.from("app_settings").select("sandbox_capital").eq("id", "default").maybeSingle();
+        if (error) throw error;
+        if (cancelled) return;
+        if (data && data.sandbox_capital !== null && data.sandbox_capital !== undefined && Number.isFinite(Number(data.sandbox_capital))) {
+          setSandboxCapital(Number(data.sandbox_capital));
+        } else {
+          setSandboxCapital(localValue);
+          if (localValue > 0) {
+            await db.from("app_settings").upsert({ id: "default", sandbox_capital: localValue, updated_at: new Date().toISOString() }, { onConflict: "id" });
+          }
+        }
+      } catch {
+        if (!cancelled) setSandboxCapital(localValue);
+      } finally {
+        if (!cancelled) setCapitalLoaded(true);
+      }
+    };
+    void loadCapital();
+    return () => { cancelled = true; };
   }, []);
   useEffect(() => {
     if (!capitalLoaded) return;
     window.localStorage.setItem("groww-cockpit-capital", String(sandboxCapital));
+    const saveCapital = async () => {
+      try {
+        const db = createSupabaseBrowserClient();
+        await db.from("app_settings").upsert({ id: "default", sandbox_capital: sandboxCapital, updated_at: new Date().toISOString() }, { onConflict: "id" });
+      } catch {
+        // localStorage keeps the latest value on this device if Supabase is unavailable.
+      }
+    };
+    void saveCapital();
   }, [sandboxCapital, capitalLoaded]);
   useEffect(() => {
     const timer = setInterval(() => { const value = new Date(); setNow(value); setClock(istMarketWindow(value)); }, 1_000);
@@ -330,7 +358,7 @@ export default function Home() {
             <button type="button" onClick={() => { const amount = Number(capitalAmount); if (!Number.isFinite(amount) || amount <= 0) return; setSandboxCapital((c) => Math.max(0, Math.round((c - amount) * 100) / 100)); setCapitalAmount(""); }} className="flex h-10 items-center justify-center rounded-lg border border-rose-400/20 bg-rose-400/10 px-3 text-xs font-bold text-rose-200 hover:bg-rose-400/15">Withdraw</button>
           </div>
           <div className="flex items-center justify-between border-t border-white/[.08] pt-3 text-[10px] text-slate-500">
-            <span>Saved on this device.</span>
+            <span>Synced across devices (Supabase).</span>
             <button type="button" onClick={() => { setSandboxCapital(0); setCapitalAmount(""); }} className="text-slate-400 hover:text-slate-200">Reset to ₹0</button>
           </div>
         </div>
