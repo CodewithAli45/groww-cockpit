@@ -108,7 +108,7 @@ export function evaluateRiskGuard(input: RiskGuardInput): RiskGuardResult {
 }
 
 export function istMarketWindow(now = new Date()): { label: string; isOpen: boolean } {
-  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(now);
+  const time = new Intl.DateTimeFormat("en-GB", { timeZone: "Asia/Kolkata", hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" }).format(now);
   const [h, m] = time.split(":").map(Number);
   const mins = h * 60 + m;
   const isOpen = (mins >= 570 && mins <= 675) || (mins >= 870 && mins <= 910);

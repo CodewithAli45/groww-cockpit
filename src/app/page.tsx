@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent, type ReactNode } from "react";
-import { Activity, CalendarDays, Check, Clock3, Download, RefreshCw, Save, ShieldAlert, Sparkles } from "lucide-react";
+import { Activity, CalendarDays, Check, ChevronLeft, ChevronRight, Clock3, Download, RefreshCw, Save, ShieldAlert, Sparkles, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 import { calculateGrowwTrade, evaluateRiskGuard, istMarketWindow, type TradeSide } from "@/lib/growwMath";
 import PwaControls from "./pwa-controls";
@@ -51,6 +51,11 @@ export default function Home() {
   const [riskStop, setRiskStop] = useState("");
   const [clientReady, setClientReady] = useState(false);
   const [sandboxCapital, setSandboxCapital] = useState(1000);
+  const [calendarOpen, setCalendarOpen] = useState(false);
+  const [calendarMonth, setCalendarMonth] = useState(() => {
+    const [y, m] = todayIST().split("-").map(Number);
+    return new Date(Date.UTC(y, m - 1, 1));
+  });
   const debounce = useRef<ReturnType<typeof setTimeout> | null>(null);
   const skipSave = useRef(true);
 
@@ -81,9 +86,15 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [load]);
   useEffect(() => {
-    const timer = setInterval(() => { const value = new Date(); setNow(value); setClock(istMarketWindow(value)); }, 15_000);
+    const timer = setInterval(() => { const value = new Date(); setNow(value); setClock(istMarketWindow(value)); }, 1_000);
     return () => clearInterval(timer);
   }, []);
+  useEffect(() => {
+    if (!calendarOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setCalendarOpen(false); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [calendarOpen]);
   useEffect(() => {
     if (skipSave.current) { skipSave.current = false; return; }
     if (!clientReady) return;
@@ -168,7 +179,11 @@ export default function Home() {
         <div className="flex items-center gap-3"><div className="grid size-10 place-items-center rounded-xl bg-emerald-400/10 text-emerald-300"><Activity size={21}/></div><div><p className="text-[10px] font-bold uppercase tracking-[.2em] text-emerald-300">Groww Cockpit</p><h1 className="mt-0.5 text-lg font-semibold tracking-tight">Intraday journal <span className="text-slate-600">/</span> <span className="font-normal text-slate-400">{istDateLabel}</span></h1></div></div>
         <div className="flex flex-wrap items-center gap-2">
           <PwaControls />
-          <div className={`flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold ${clock.isOpen ? "bg-emerald-400/10 text-emerald-300" : "bg-white/[.05] text-slate-400"}`}><Clock3 size={14}/>{clock.label} IST · {clock.isOpen ? "WINDOW OPEN" : "OUTSIDE WINDOW"}</div>
+          <div className={`flex h-9 items-center gap-2 rounded-lg px-3 text-xs font-semibold tabular-nums ${clock.isOpen ? "bg-emerald-400/10 text-emerald-300" : "bg-white/[.05] text-slate-400"}`}><Clock3 size={14}/><span className="min-w-[72px]">{clock.label}</span><span className="text-slate-500">IST</span><span className="hidden sm:inline">· {clock.isOpen ? "WINDOW OPEN" : "OUTSIDE WINDOW"}</span></div>
+          <button type="button" onClick={() => { const [y, m] = tradeDate.split("-").map(Number); setCalendarMonth(new Date(Date.UTC(y, m - 1, 1))); setCalendarOpen(true); }} className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[.04] px-3 text-xs font-semibold text-slate-200 hover:bg-white/[.08]">
+            <CalendarDays size={14} className="text-emerald-300"/>
+            <span>{new Intl.DateTimeFormat("en-IN", { timeZone: "Asia/Kolkata", day: "2-digit", month: "short", year: "numeric" }).format(now)}</span>
+          </button>
           {liveMargin && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-white/[.04] px-3 text-xs text-slate-400">Groww margin <b className="text-slate-200">{liveMargin}</b></span>}
           {dailyLocked && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-rose-400/10 px-3 text-xs font-bold text-rose-300"><ShieldAlert size={14}/>DAILY LOCKOUT</span>}
           <button disabled={!!busy} onClick={() => void sync("/api/groww/sync", "groww")} className="flex h-9 items-center gap-2 rounded-lg bg-emerald-400 px-3 text-xs font-bold text-[#06241b] transition hover:bg-emerald-300 disabled:opacity-50"><RefreshCw size={14} className={busy === "groww" ? "animate-spin" : ""}/>Sync Groww Today</button>
@@ -251,6 +266,65 @@ export default function Home() {
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[10px] text-slate-600"><span>Read-only Groww sync · Orders placed manually in the Groww app</span><span>{loading ? "Connecting…" : clientReady ? "Supabase connected" : "Supabase setup required"}</span></footer>
     </div>
+
+    {calendarOpen && (() => {
+      const monthStart = new Date(Date.UTC(calendarMonth.getUTCFullYear(), calendarMonth.getUTCMonth(), 1));
+      const monthLabel = new Intl.DateTimeFormat("en-IN", { month: "long", year: "numeric", timeZone: "UTC" }).format(monthStart);
+      const firstDay = monthStart.getUTCDay();
+      const daysInMonth = new Date(Date.UTC(calendarMonth.getUTCFullYear(), calendarMonth.getUTCMonth() + 1, 0)).getUTCDate();
+      const cells: Array<{ date: string; day: number; inMonth: boolean }> = [];
+      const prevMonthDays = new Date(Date.UTC(calendarMonth.getUTCFullYear(), calendarMonth.getUTCMonth(), 0)).getUTCDate();
+      for (let i = 0; i < 42; i++) {
+        const dayOffset = i - firstDay + 1;
+        let y = calendarMonth.getUTCFullYear();
+        let m = calendarMonth.getUTCMonth();
+        let day = dayOffset;
+        let inMonth = true;
+        if (dayOffset < 1) { inMonth = false; day = prevMonthDays + dayOffset; m -= 1; }
+        else if (dayOffset > daysInMonth) { inMonth = false; day = dayOffset - daysInMonth; m += 1; }
+        const d = new Date(Date.UTC(y, m, day));
+        const date = `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-${String(d.getUTCDate()).padStart(2, "0")}`;
+        cells.push({ date, day: d.getUTCDate(), inMonth });
+      }
+      const today = todayIST();
+      const weekDays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+      const shiftMonth = (delta: number) => setCalendarMonth((c) => new Date(Date.UTC(c.getUTCFullYear(), c.getUTCMonth() + delta, 1)));
+      return <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Calendar">
+        <button aria-label="Close calendar" className="absolute inset-0 bg-[#05080d]/70 backdrop-blur-sm" onClick={() => setCalendarOpen(false)} />
+        <div className="relative w-full max-w-[420px] overflow-hidden rounded-2xl border border-emerald-400/20 bg-[#0b1219]/95 shadow-[0_0_0_1px_rgba(52,211,153,.08),0_24px_80px_rgba(0,0,0,.55)]">
+          <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
+          <div className="flex items-center justify-between border-b border-white/[.08] px-4 py-3">
+            <div>
+              <p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">Trading calendar</p>
+              <h3 className="mt-1 text-lg font-semibold tracking-tight text-slate-100">{monthLabel}</h3>
+            </div>
+            <div className="flex items-center gap-1">
+              <button type="button" onClick={() => shiftMonth(-1)} className="grid size-8 place-items-center rounded-lg border border-white/10 bg-white/[.04] text-slate-300 hover:bg-white/[.08]" aria-label="Previous month"><ChevronLeft size={16}/></button>
+              <button type="button" onClick={() => { const [y, m] = today.split("-").map(Number); setCalendarMonth(new Date(Date.UTC(y, m - 1, 1))); }} className="h-8 rounded-lg border border-emerald-400/20 bg-emerald-400/10 px-2.5 text-[10px] font-bold uppercase tracking-wider text-emerald-300 hover:bg-emerald-400/15">Today</button>
+              <button type="button" onClick={() => shiftMonth(1)} className="grid size-8 place-items-center rounded-lg border border-white/10 bg-white/[.04] text-slate-300 hover:bg-white/[.08]" aria-label="Next month"><ChevronRight size={16}/></button>
+              <button type="button" onClick={() => setCalendarOpen(false)} className="ml-1 grid size-8 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-slate-200" aria-label="Close"><X size={16}/></button>
+            </div>
+          </div>
+          <div className="px-4 py-4">
+            <div className="grid grid-cols-7 gap-1 text-center">
+              {weekDays.map((day) => <div key={day} className="py-1 text-[10px] font-semibold uppercase tracking-wider text-slate-500">{day}</div>)}
+              {cells.map((cell) => {
+                const isToday = cell.date === today;
+                const isSelected = cell.date === tradeDate;
+                return <button key={cell.date} type="button" onClick={() => { setTradeDate(cell.date); setCalendarOpen(false); }} className={`relative h-10 rounded-lg text-sm transition ${isSelected ? "bg-emerald-400 text-[#06241b] font-bold shadow-[0_0_0_1px_rgba(52,211,153,.5),0_8px_24px_rgba(52,211,153,.2)]" : isToday ? "bg-emerald-400/10 text-emerald-300 font-semibold ring-1 ring-inset ring-emerald-400/30" : cell.inMonth ? "text-slate-200 hover:bg-white/[.06]" : "text-slate-600 hover:bg-white/[.04] hover:text-slate-400"}`}>
+                  {cell.day}
+                  {isToday && !isSelected && <span className="absolute bottom-1.5 left-1/2 h-1 w-1 -translate-x-1/2 rounded-full bg-emerald-400" />}
+                </button>;
+              })}
+            </div>
+            <div className="mt-4 flex items-center justify-between border-t border-white/[.08] pt-3 text-[10px]">
+              <div className="flex items-center gap-3 text-slate-500"><span className="flex items-center gap-1.5"><span className="size-2 rounded-full bg-emerald-400"/>Today</span><span className="flex items-center gap-1.5"><span className="size-2 rounded-sm bg-emerald-400/70"/>Plan date</span></div>
+              <div className="font-mono text-slate-400 tabular-nums">{clock.label} IST</div>
+            </div>
+          </div>
+        </div>
+      </div>;
+    })()}
   </main>;
 }
 
