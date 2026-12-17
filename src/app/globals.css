@@ -2,30 +2,50 @@
 
 :root {
   color-scheme: light;
-  --background: #e6f0f5;
-  --foreground: #202a32;
-  --muted: #65717b;
+  --background: #f7fbfd;
+  --foreground: #17222b;
+  --muted: #52616c;
   --accent: #087654;
-  --rule: rgba(37, 61, 76, 0.2);
+  --rule: rgba(37, 61, 76, 0.14);
 }
 
 * {
   box-sizing: border-box;
 }
 
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
 body {
   min-height: 100vh;
   margin: 0;
   background:
-    radial-gradient(ellipse at 8% 0%, rgba(122, 187, 218, 0.25), transparent 34rem),
-    radial-gradient(ellipse at 94% 8%, rgba(121, 167, 204, 0.2), transparent 30rem),
-    var(--background);
+    radial-gradient(ellipse at 10% 0%, rgba(175, 223, 245, 0.45), transparent 34rem),
+    radial-gradient(ellipse at 92% 6%, rgba(186, 220, 242, 0.35), transparent 30rem),
+    linear-gradient(180deg, #fcfeff 0%, #f3f9fc 100%);
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
 
 .cockpit .bg-\[\#0b1017\] {
-  background-color: #f4f8fa !important;
+  background-color: #ffffff !important;
+}
+
+.cockpit .bg-\[\#0b1219\]\/95,
+.cockpit .bg-\[\#0b1219\] {
+  background-color: rgba(255, 255, 255, 0.96) !important;
+}
+
+.cockpit .bg-\[\#05080d\]\/70 {
+  background-color: rgba(23, 34, 43, 0.28) !important;
 }
 
 .cockpit .text-slate-100 { color: #202a32 !important; }

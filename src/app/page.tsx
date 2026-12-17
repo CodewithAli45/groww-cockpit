@@ -323,7 +323,22 @@ export default function Home() {
           <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-white/[.04]"><div className="flex h-full"><span className="h-full bg-rose-400" style={{ width: `${Math.abs(ruleBreakLoss) + Math.max(0, cleanNet) ? Math.abs(ruleBreakLoss) / (Math.abs(ruleBreakLoss) + Math.max(0, cleanNet)) * 100 : 0}%` }}/><span className="h-full flex-1 bg-emerald-400"/></div></div><div className="mt-2 grid grid-cols-2 gap-2"><div className="rounded-lg bg-rose-400/[.06] px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Rule break loss</p><p className="mt-1 text-sm font-semibold text-rose-300">{money(ruleBreakLoss)}</p></div><div className="rounded-lg bg-emerald-400/[.06] px-3 py-2"><p className="text-[9px] font-bold uppercase tracking-wider text-slate-500">Clean trade net</p><p className="mt-1 text-sm font-semibold text-emerald-300">{money(cleanNet)}</p></div></div>
         </div>
       </section>
-      <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[10px] text-slate-600"><span>Read-only Groww sync · Orders placed manually in the Groww app</span><span>{loading ? "Connecting…" : clientReady ? "Supabase connected" : "Supabase setup required"}</span></footer>
+      <footer className="mt-2 border-t border-white/[.14] py-4 text-[11px] text-slate-500">
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span className="font-semibold text-slate-700">Groww Cockpit</span>
+            <span className="text-slate-400">•</span>
+            <span>© 2026. All rights reserved.</span>
+            <span className="hidden text-slate-400 sm:inline">•</span>
+            <span className="text-slate-500">Built for personal intraday trading discipline.</span>
+          </div>
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+            <span>Read-only Groww sync</span>
+            <span className="text-slate-400">•</span>
+            <span className={loading ? "text-slate-500" : clientReady ? "text-emerald-700 font-medium" : "text-amber-700 font-medium"}>{loading ? "Connecting…" : clientReady ? "Supabase connected" : "Supabase setup required"}</span>
+          </div>
+        </div>
+      </footer>
     </div>
 
     {capitalOpen && <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Manage capital">
