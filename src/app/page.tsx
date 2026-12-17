@@ -59,7 +59,10 @@ export default function Home() {
   const [riskEntry, setRiskEntry] = useState("");
   const [riskStop, setRiskStop] = useState("");
   const [clientReady, setClientReady] = useState(false);
-  const [sandboxCapital, setSandboxCapital] = useState(1000);
+  const [sandboxCapital, setSandboxCapital] = useState(0);
+  const [capitalLoaded, setCapitalLoaded] = useState(false);
+  const [capitalOpen, setCapitalOpen] = useState(false);
+  const [capitalAmount, setCapitalAmount] = useState("");
   const [calendarOpen, setCalendarOpen] = useState(false);
   const [calendarMonth, setCalendarMonth] = useState(() => {
     const [y, m] = todayIST().split("-").map(Number);
@@ -95,15 +98,27 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [load]);
   useEffect(() => {
+    const saved = window.localStorage.getItem("groww-cockpit-capital");
+    if (saved !== null) {
+      const value = Number(saved);
+      if (Number.isFinite(value) && value >= 0) setSandboxCapital(value);
+    }
+    setCapitalLoaded(true);
+  }, []);
+  useEffect(() => {
+    if (!capitalLoaded) return;
+    window.localStorage.setItem("groww-cockpit-capital", String(sandboxCapital));
+  }, [sandboxCapital, capitalLoaded]);
+  useEffect(() => {
     const timer = setInterval(() => { const value = new Date(); setNow(value); setClock(istMarketWindow(value)); }, 1_000);
     return () => clearInterval(timer);
   }, []);
   useEffect(() => {
-    if (!calendarOpen) return;
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") setCalendarOpen(false); };
+    if (!calendarOpen && !capitalOpen) return;
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape") { setCalendarOpen(false); setCapitalOpen(false); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [calendarOpen]);
+  }, [calendarOpen, capitalOpen]);
   useEffect(() => {
     if (skipSave.current) { skipSave.current = false; return; }
     if (!clientReady) return;
@@ -203,7 +218,14 @@ export default function Home() {
       {message && <div className="flex items-start justify-between gap-3 border-b border-amber-400/30 px-2 py-2.5 text-xs text-amber-100"><span>{message}</span><button onClick={() => setMessage("")} aria-label="Dismiss">×</button></div>}
 
       <section className="kpi-grid grid grid-cols-2 lg:grid-cols-5">
-        <Kpi label="Current balance" value={money(balance)} hint={`${money(sandboxCapital)} sandbox + all net P&L`}/>
+        <div className={cardClass("px-3 py-2.5")}>
+          <div className="flex items-start justify-between gap-2">
+            <p className="text-[9px] font-bold uppercase tracking-[.14em] text-slate-500">Current balance</p>
+            <button type="button" onClick={() => { setCapitalAmount(""); setCapitalOpen(true); }} className="rounded-md border border-white/10 bg-white/[.04] px-2 py-1 text-[9px] font-semibold uppercase tracking-wider text-slate-300 hover:bg-white/[.08]">Manage</button>
+          </div>
+          <p className="mt-1.5 truncate text-lg font-semibold tracking-tight text-slate-100">{money(balance)}</p>
+          <p className="mt-0.5 truncate text-[10px] text-slate-600">Capital {money(sandboxCapital)} {totalNet >= 0 ? "+" : "−"} {money(Math.abs(totalNet))} P&amp;L</p>
+        </div>
         <Kpi label="Today's net P&L" value={money(netToday)} positive={netToday >= 0} hint={`${todayMetrics.length} completed trades`}/>
         <Kpi label="Win rate" value={`${winRate.toFixed(0)}%`} hint={`${wins} wins · ${metrics.length} total`}/>
         <Kpi label="Expectancy / trade" value={money(expectancy)} positive={expectancy >= 0} hint="Average net result"/>
@@ -228,7 +250,7 @@ export default function Home() {
           <div className={`mt-3 flex items-center gap-2 border-y border-white/[.10] px-2 py-2 text-xs font-semibold ${risk.status === "ALLOWED" && !dailyLocked ? "text-emerald-300" : "text-rose-300"}`}>
             {risk.status === "ALLOWED" && !dailyLocked ? <Check size={15}/> : <ShieldAlert size={15}/>} {dailyLocked ? "Daily 2% loss cap breached" : risk.reason ?? `GO · max loss ${money(risk.perTradeRiskCap)} at stop`}
           </div>
-          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-600"><label className="flex items-center gap-1.5">Sandbox capital ₹<input aria-label="Sandbox capital" type="number" min="1" value={sandboxCapital} onChange={(e) => setSandboxCapital(Math.max(1, Number(e.target.value) || 1))} className="h-7 w-20 rounded border border-white/[.08] bg-[#0b1017] px-2 text-xs text-slate-300 outline-none focus:border-emerald-400/50"/></label><span>· 1% risk / trade · 2% daily loss limit · NSE intraday charges per leg</span></div>
+          <div className="mt-2 flex flex-wrap items-center gap-2 text-[10px] text-slate-600"><span>Capital <b className="text-slate-300">{money(sandboxCapital)}</b></span><button type="button" onClick={() => { setCapitalAmount(""); setCapitalOpen(true); }} className="rounded border border-white/10 bg-white/[.04] px-2 py-1 font-semibold text-slate-300 hover:bg-white/[.08]">Manage capital</button><span>· 1% risk / trade · 2% daily loss limit · NSE intraday charges per leg</span></div>
         </div>
 
         <div className={cardClass("py-3 sm:py-4")}>
@@ -275,6 +297,45 @@ export default function Home() {
       </section>
       <footer className="flex flex-wrap items-center justify-between gap-2 py-3 text-[10px] text-slate-600"><span>Read-only Groww sync · Orders placed manually in the Groww app</span><span>{loading ? "Connecting…" : clientReady ? "Supabase connected" : "Supabase setup required"}</span></footer>
     </div>
+
+    {capitalOpen && <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true" aria-label="Manage capital">
+      <button aria-label="Close capital manager" className="absolute inset-0 bg-[#05080d]/70 backdrop-blur-sm" onClick={() => setCapitalOpen(false)} />
+      <div className="relative w-full max-w-[420px] overflow-hidden rounded-2xl border border-emerald-400/20 bg-[#0b1219]/95 shadow-[0_0_0_1px_rgba(52,211,153,.08),0_24px_80px_rgba(0,0,0,.55)]">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-emerald-400/70 to-transparent" />
+        <div className="flex items-center justify-between border-b border-white/[.08] px-4 py-3">
+          <div>
+            <p className="text-[10px] font-bold uppercase tracking-[.18em] text-emerald-300">Capital management</p>
+            <h3 className="mt-1 text-lg font-semibold tracking-tight text-slate-100">Trading capital</h3>
+          </div>
+          <button type="button" onClick={() => setCapitalOpen(false)} className="grid size-8 place-items-center rounded-lg text-slate-500 hover:bg-white/[.06] hover:text-slate-200" aria-label="Close"><X size={16}/></button>
+        </div>
+        <div className="space-y-4 px-4 py-4">
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl border border-white/[.08] bg-white/[.03] px-3 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Capital</p>
+              <p className="mt-1 text-lg font-semibold text-slate-100">{money(sandboxCapital)}</p>
+            </div>
+            <div className="rounded-xl border border-white/[.08] bg-white/[.03] px-3 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Current balance</p>
+              <p className={`mt-1 text-lg font-semibold ${balance >= 0 ? "text-emerald-300" : "text-rose-300"}`}>{money(balance)}</p>
+              <p className="mt-1 text-[10px] text-slate-600">Capital {totalNet >= 0 ? "+" : "−"} {money(Math.abs(totalNet))} P&amp;L</p>
+            </div>
+          </div>
+          <label className="grid gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500">Amount ₹</span>
+            <input type="number" min="0" step="0.01" value={capitalAmount} onChange={(e) => setCapitalAmount(e.target.value)} placeholder="Enter amount" className={inputClass} />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <button type="button" onClick={() => { const amount = Number(capitalAmount); if (!Number.isFinite(amount) || amount <= 0) return; setSandboxCapital((c) => Math.round((c + amount) * 100) / 100); setCapitalAmount(""); }} className="flex h-10 items-center justify-center rounded-lg bg-emerald-400 px-3 text-xs font-bold text-[#06241b] hover:bg-emerald-300">Add funds</button>
+            <button type="button" onClick={() => { const amount = Number(capitalAmount); if (!Number.isFinite(amount) || amount <= 0) return; setSandboxCapital((c) => Math.max(0, Math.round((c - amount) * 100) / 100)); setCapitalAmount(""); }} className="flex h-10 items-center justify-center rounded-lg border border-rose-400/20 bg-rose-400/10 px-3 text-xs font-bold text-rose-200 hover:bg-rose-400/15">Withdraw</button>
+          </div>
+          <div className="flex items-center justify-between border-t border-white/[.08] pt-3 text-[10px] text-slate-500">
+            <span>Saved on this device.</span>
+            <button type="button" onClick={() => { setSandboxCapital(0); setCapitalAmount(""); }} className="text-slate-400 hover:text-slate-200">Reset to ₹0</button>
+          </div>
+        </div>
+      </div>
+    </div>}
 
     {calendarOpen && (() => {
       const monthStart = new Date(Date.UTC(calendarMonth.getUTCFullYear(), calendarMonth.getUTCMonth(), 1));
