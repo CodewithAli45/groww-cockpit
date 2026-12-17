@@ -100,6 +100,8 @@ The schema creates only two application tables:
 
 The migration adds indexes for trade date and symbol/date, grants the Data API roles access to both tables, and inserts the two historical sandbox trades. Re-running the SQL does not duplicate those seed trades. If you ran an earlier copy of the schema before the grants were added, run the updated `supabase/schema.sql` again.
 
+If manual inserts fail with `new row violates row-level security policy`, run [`supabase/fix-rls.sql`](supabase/fix-rls.sql) in the SQL Editor for the same Supabase project configured in `.env.local`. It disables RLS on the two cockpit tables and reapplies the required Data API grants.
+
 ### Important access model
 
 This is intentionally a single-user, no-login project. Row Level Security is disabled by the schema as requested. The browser uses the Supabase anon key directly, which means data access is not protected by user-level policies. Keep the Supabase project and deployed app private. Do not use this configuration for a publicly accessible app or store sensitive personal data in it. Before public deployment, add authentication, RLS policies, and authorization checks for the API routes.

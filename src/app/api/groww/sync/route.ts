@@ -83,17 +83,39 @@ function timeOf(order: Order) {
   return order.exchange_time ?? order.created_at ?? order.trade_date ?? new Date().toISOString();
 }
 
-function pairRoundTrips(orders: Order[], tradeDate: string) {
+function tradeDateOf(order: Order): string | null {
+  const value = order.trade_date ?? order.exchange_time ?? order.created_at;
+  if (!value) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(value)) return value;
+
+  // Groww's timestamps without a timezone are exchange-local; keep their date prefix.
+  if (!/(?:Z|[+-]\d{2}:?\d{2})$/i.test(value)) {
+    const localDate = value.slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(localDate) ? localDate : null;
+  }
+
+  const timestamp = new Date(value);
+  if (Number.isNaN(timestamp.getTime())) return null;
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit",
+  }).format(timestamp);
+}
+
+type PairedTrade = { row: Record<string, unknown>; legacySuffix: string };
+
+function pairRoundTrips(orders: Order[]): PairedTrade[] {
   const sorted = [...orders].filter((o) => Number(o.filled_quantity) > 0 && Number(o.average_fill_price) > 0
     && ["COMPLETE", "COMPLETED", "EXECUTED", "FILLED"].includes(o.order_status.toUpperCase())
-    && ["MIS", "INTRADAY"].includes((o.product ?? "").toUpperCase()))
+    && ["MIS", "INTRADAY"].includes((o.product ?? "").toUpperCase())
+    && tradeDateOf(o) !== null)
     .sort((a, b) => Date.parse(timeOf(a)) - Date.parse(timeOf(b)));
   const inventory = new Map<string, { order: Order; remaining: number }[]>();
-  const rows: Record<string, unknown>[] = [];
+  const rows: PairedTrade[] = [];
   for (const order of sorted) {
+    const tradeDate = tradeDateOf(order)!;
     const symbol = order.trading_symbol.replace(/-EQ$/, "");
     const opposite: "BUY" | "SELL" = order.transaction_type === "BUY" ? "SELL" : "BUY";
-    const key = `${symbol}:${opposite}`;
+    const key = `${tradeDate}:${symbol}:${opposite}`;
     let remaining = Number(order.filled_quantity);
     const queue = inventory.get(key) ?? [];
     while (remaining > 0 && queue.length > 0) {
@@ -107,9 +129,13 @@ function pairRoundTrips(orders: Order[], tradeDate: string) {
       const math = calculateGrowwTrade({ side, entryPrice, exitPrice, qty, leverage: 5 });
       const stableId = [tradeDate, symbol, entryOrder.groww_order_id, exitOrder.groww_order_id].join(":");
       rows.push({
-        groww_order_id: stableId, trade_date: tradeDate, stock: symbol, side, qty,
-        entry_time: timeOf(entryOrder), entry_price: entryPrice, exit_time: timeOf(exitOrder), exit_price: exitPrice,
-        notes: `Synced read-only from Groww. Estimated net ₹${math.netPnl.toFixed(2)} after charges.`,
+        row: {
+          groww_order_id: stableId, trade_date: tradeDate, stock: symbol, side, qty,
+          entry_time: timeOf(entryOrder), entry_price: entryPrice, exit_time: timeOf(exitOrder), exit_price: exitPrice,
+          notes: `Synced read-only from Groww. Estimated net ₹${math.netPnl.toFixed(2)} after charges.`,
+        },
+        // Older sync versions prefixed every imported trade with the sync date.
+        legacySuffix: `:${symbol}:${entryOrder.groww_order_id}:${exitOrder.groww_order_id}`,
       });
       remaining -= qty;
       opening.remaining -= qty;
@@ -117,17 +143,13 @@ function pairRoundTrips(orders: Order[], tradeDate: string) {
     }
     inventory.set(key, queue);
     if (remaining > 0) {
-      const ownKey = `${symbol}:${order.transaction_type}`;
+      const ownKey = `${tradeDate}:${symbol}:${order.transaction_type}`;
       const ownQueue = inventory.get(ownKey) ?? [];
       ownQueue.push({ order, remaining });
       inventory.set(ownKey, ownQueue);
     }
   }
   return rows;
-}
-
-function istDate() {
-  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Kolkata", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
 }
 
 export async function POST() {
@@ -139,9 +161,26 @@ export async function POST() {
       growwGet(token, "/margins/detail/user"),
     ]);
     const orders = (orderData?.order_list ?? []) as Order[];
-    const rows = pairRoundTrips(orders, istDate());
+    const pairedTrades = pairRoundTrips(orders);
+    const rows = pairedTrades.map(({ row }) => row);
     if (rows.length) {
       const supabase = createSupabaseAdminClient();
+      const { data: existing, error: readError } = await supabase.from("trades")
+        .select("id,groww_order_id")
+        .not("groww_order_id", "is", null);
+      if (readError) throw new Error(`Could not check prior Groww imports: ${readError.message}`);
+
+      // Correct rows imported by older versions without changing their journal row IDs.
+      for (const { row, legacySuffix } of pairedTrades) {
+        const existingRow = existing?.find((trade) => trade.groww_order_id
+          && /^\d{4}-\d{2}-\d{2}:/.test(trade.groww_order_id)
+          && trade.groww_order_id.endsWith(legacySuffix));
+        if (existingRow && existingRow.groww_order_id !== row.groww_order_id) {
+          const { error } = await supabase.from("trades").update(row).eq("id", existingRow.id);
+          if (error) throw new Error(`Could not correct a prior Groww import: ${error.message}`);
+        }
+      }
+
       const { error } = await supabase.from("trades").upsert(rows, { onConflict: "groww_order_id" });
       if (error) throw new Error(`Supabase upsert failed: ${error.message}`);
     }
