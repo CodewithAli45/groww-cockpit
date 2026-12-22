@@ -1,4 +1,6 @@
 import type { Metadata, Viewport } from "next";
+import IdleLock from "./idle-lock";
+import { isPasswordConfigured } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -17,7 +19,7 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body><IdleLock enabled={isPasswordConfigured()} />{children}</body>
     </html>
   );
 }

@@ -83,7 +83,16 @@ export default function Home() {
       if (planError) throw planError;
       if (tradeError) throw tradeError;
       skipSave.current = true;
-      setPlan(planData ? { ...blankPlan(), ...planData, watchlist: (planData.watchlist ?? []) as Watch[] } : blankPlan());
+      const normalizeLevel = (v: unknown) => (v == null || v === "" || !Number.isFinite(Number(v))) ? null : Math.round(Number(v) * 100) / 100;
+      const watchlist = ((planData?.watchlist ?? []) as Watch[]).map((w) => ({
+        ...blankWatch(),
+        ...w,
+        pdh: normalizeLevel(w.pdh),
+        pdl: normalizeLevel(w.pdl),
+        pdc: normalizeLevel(w.pdc),
+        ref_vwap: normalizeLevel(w.ref_vwap),
+      }));
+      setPlan(planData ? { ...blankPlan(), ...planData, watchlist } : blankPlan());
       setTrades((tradeData ?? []) as Trade[]);
       setClientReady(true);
       setMessage("");
@@ -181,7 +190,9 @@ export default function Home() {
   const editWatch = (index: number, key: keyof Watch, value: string) => setPlan((current) => {
     const watchlist = [...current.watchlist];
     const row = watchlist[index] ?? blankWatch();
-    const parsed = ["pdh", "pdl", "pdc", "ref_vwap"].includes(key) ? (value === "" ? null : Number(value)) : value;
+    const parsed = ["pdh", "pdl", "pdc", "ref_vwap"].includes(key)
+      ? (value === "" ? null : Math.round(Number(value) * 100) / 100)
+      : value;
     watchlist[index] = { ...row, [key]: parsed } as Watch;
     return { ...current, watchlist };
   });
@@ -240,6 +251,7 @@ export default function Home() {
           {dailyLocked && <span className="flex h-9 items-center gap-1.5 rounded-lg bg-rose-400/10 px-3 text-xs font-bold text-rose-300"><ShieldAlert size={14}/>DAILY LOCKOUT</span>}
           <button disabled={!!busy} onClick={() => void sync("/api/groww/sync", "groww")} className="flex h-9 items-center gap-2 rounded-lg bg-emerald-400 px-3 text-xs font-bold text-[#06241b] transition hover:bg-emerald-300 disabled:opacity-50"><RefreshCw size={14} className={busy === "groww" ? "animate-spin" : ""}/>Sync Groww Today</button>
           <button disabled={!!busy} onClick={() => void sync("/api/watchlist", "watchlist")} className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[.04] px-3 text-xs font-semibold text-slate-300 hover:bg-white/[.08] disabled:opacity-50"><Download size={14}/>Refresh NSE Levels</button>
+          <button type="button" onClick={async () => { try { await fetch('/api/auth/logout', { method: 'POST' }); } finally { window.location.href = '/login'; } }} className="flex h-9 items-center gap-2 rounded-lg border border-white/10 bg-white/[.04] px-3 text-xs font-semibold text-slate-400 hover:bg-white/[.08] hover:text-slate-200" title="Lock site">Logout</button>
         </div>
       </header>
 
@@ -286,7 +298,7 @@ export default function Home() {
           <div className="mb-3 grid gap-3 sm:grid-cols-[.75fr_1.25fr]"><Field label="Nifty bias"><input value={plan.nifty_bias} onChange={(e) => setPlanValue("nifty_bias", e.target.value)} placeholder="Bullish / Bearish / Range" className={inputClass}/></Field><Field label="EOD lesson"><input value={plan.eod_lesson} onChange={(e) => setPlanValue("eod_lesson", e.target.value)} placeholder="One thing to remember tomorrow…" className={inputClass}/></Field></div>
           <div className="overflow-x-auto border-y border-white/[.12]"><table className="w-full min-w-[980px] text-left text-xs"><thead className="bg-white/[.025] text-[9px] uppercase tracking-wider text-slate-500"><tr>{["Stock", "PDH", "PDL", "PDC", "Ref VWAP", "If–then plan", "Notes", ""].map((v) => <th key={v} className="px-2 py-1.5 font-semibold">{v}</th>)}</tr></thead><tbody>{(plan.watchlist.length ? plan.watchlist : [blankWatch()]).map((row, i) => <tr key={i} className="border-t border-white/[.08]">
             <td className="px-1.5 py-1"><input value={row.stock} onChange={(e) => editWatch(i, "stock", e.target.value.toUpperCase())} placeholder="SYMBOL" className="w-[92px] rounded-md bg-transparent px-1.5 py-2 font-semibold text-slate-200 outline-none focus:bg-white/[.04]"/></td>
-            {(["pdh", "pdl", "pdc", "ref_vwap"] as const).map((key) => <td key={key} className="px-1 py-1"><input type="number" step="0.01" value={row[key] ?? ""} onChange={(e) => editWatch(i, key, e.target.value)} placeholder="—" className="w-[72px] rounded-md bg-transparent px-1.5 py-2 text-slate-400 outline-none focus:bg-white/[.04]"/></td>)}
+            {(["pdh", "pdl", "pdc", "ref_vwap"] as const).map((key) => <td key={key} className="px-1 py-1"><input type="text" inputMode="decimal" key={`${i}-${key}-${row[key] ?? "empty"}`} defaultValue={row[key] == null ? "" : Number(row[key]).toFixed(2)} onBlur={(e) => editWatch(i, key, e.target.value.trim())} placeholder="—" className="w-[80px] rounded-md bg-transparent px-1.5 py-2 tabular-nums font-medium text-slate-300 outline-none placeholder:text-slate-500 focus:bg-white/[.04]"/></td>)}
             <td className="px-1 py-1"><input value={row.plan} onChange={(e) => editWatch(i, "plan", e.target.value)} placeholder="Above PDH + VWAP…" className="w-full min-w-[220px] rounded-md bg-transparent px-1.5 py-2 text-slate-300 outline-none focus:bg-white/[.04]"/></td><td className="px-1 py-1"><input value={row.notes} onChange={(e) => editWatch(i, "notes", e.target.value)} placeholder="Context" className="w-[120px] rounded-md bg-transparent px-1.5 py-2 text-slate-400 outline-none focus:bg-white/[.04]"/></td><td className="px-1 py-1"><button onClick={() => setPlanValue("watchlist", [...plan.watchlist, blankWatch()])} className="rounded p-1 text-slate-600 hover:text-emerald-300" aria-label="Add watchlist row">+</button></td>
           </tr>)}</tbody></table></div>
           <div className="mt-3 flex items-center gap-3"><span className="shrink-0 text-[10px] font-semibold uppercase tracking-wider text-slate-500">Discipline <b className="ml-1 text-slate-300">{Number(plan.discipline_score).toFixed(2)}/10</b></span><input type="range" min="0" max="10" step="0.01" value={plan.discipline_score} onChange={(e) => setPlanValue("discipline_score", Number(e.target.value))} className="h-1 w-full accent-emerald-400"/></div>
