@@ -8,9 +8,19 @@ describe("Groww intraday charge and P&L math", () => {
     expect(result.entryVal).toBe(1000);
     expect(result.exitVal).toBe(990);
     expect(result.marginUsed).toBe(200);
-    expect(result.totalCharges).toBeCloseTo(12.16, 2);
-    expect(result.netPnl).toBeCloseTo(-2.16, 2);
-    expect(result.actualR).toBeCloseTo(-0.22, 2);
+    expect(result.brokGst).toBe(11.81);
+    expect(result.statTaxes).toBe(0);
+    expect(result.totalCharges).toBe(11.87);
+    expect(result.netPnl).toBe(-1.87);
+    expect(result.actualR).toBe(-0.19);
+  });
+
+  it("rounds STT and stamp duty to the nearest whole rupee", () => {
+    // Sell value 3098.60 -> STT 0.77465 rounds to 1; buy value 3114 -> stamp 0.09342 rounds to 0.
+    const result = calculateGrowwTrade({ side: "SELL", entryPrice: 154.93, exitPrice: 155.7, qty: 20 });
+    expect(result.statTaxes).toBe(1);
+    expect(result.brokGst).toBe(11.83);
+    expect(result.totalCharges).toBe(13.02);
   });
 
   it("applies Groww's minimum brokerage as a lower trade-value floor", () => {

@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from "next";
 import IdleLock from "./idle-lock";
-import { isPasswordConfigured } from "@/lib/auth";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,10 +15,15 @@ export const viewport: Viewport = {
   initialScale: 1,
 };
 
+const themeInitScript = `try{var t=localStorage.getItem("groww-cockpit-theme");if(t==="dark"||t==="light"){document.documentElement.dataset.theme=t;}}catch(e){}`;
+
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body><IdleLock enabled={isPasswordConfigured()} />{children}</body>
+    <html lang="en" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript }} />
+      </head>
+      <body><IdleLock enabled={true} />{children}</body>
     </html>
   );
 }

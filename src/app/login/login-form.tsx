@@ -3,11 +3,18 @@
 import { useState, type FormEvent } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
+function sanitizeNext(value: string | null) {
+  if (!value) return "/";
+  if (!value.startsWith("/") || value.startsWith("//") || value.startsWith("/\\") || value.includes("\\")) return "/";
+  if (/[\u0000-\u001f\u007f]/.test(value)) return "/";
+  if (value === "/login" || value.startsWith("/login?") || value.startsWith("/api/")) return "/";
+  return value;
+}
+
 export default function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const next = searchParams.get("next") || "/";
-  const lockedByIdle = searchParams.get("reason") === "idle";
+  const dest = sanitizeNext(searchParams.get("next"));
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -27,8 +34,7 @@ export default function LoginForm() {
         setError(data.message || "Login failed.");
         return;
       }
-      // Full navigation so the cookie is applied cleanly.
-      const dest = next.startsWith("/") && !next.startsWith("//") ? next : "/";
+      setPassword("");
       router.replace(dest);
       router.refresh();
     } catch {
@@ -39,36 +45,29 @@ export default function LoginForm() {
   };
 
   return (
-    <form onSubmit={onSubmit} className="grid gap-3">
-      {lockedByIdle && (
-        <div className="rounded-lg border border-amber-500/30 bg-amber-400/10 px-3 py-2 text-xs text-amber-900">
-          Locked after 20 minutes of inactivity. Enter your password to continue.
-        </div>
-      )}
+    <form onSubmit={onSubmit} className="grid gap-4">
       <label className="grid gap-1.5">
-        <span className="text-[10px] font-semibold uppercase tracking-[.12em] text-slate-500">Password</span>
+        <span className="text-[10px] font-bold uppercase tracking-[.12em] text-slate-500">Password</span>
         <input
           type="password"
           autoFocus
+          autoComplete="current-password"
+          maxLength={512}
           required
           value={password}
           onChange={(e) => setPassword(e.target.value)}
-          placeholder="Enter site password"
-          className="h-10 min-w-0 rounded-lg border border-black/10 bg-white px-3 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-emerald-500/60"
+          placeholder="Enter password"
+          className="field-input"
         />
       </label>
 
       {error && (
-        <div className="rounded-lg border border-rose-400/20 bg-rose-400/10 px-3 py-2 text-xs text-rose-800">
+        <div className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2.5 text-xs font-medium text-rose-800">
           {error}
         </div>
       )}
 
-      <button
-        type="submit"
-        disabled={loading}
-        className="mt-1 flex h-10 items-center justify-center rounded-lg bg-emerald-400 px-3 text-sm font-bold text-[#06241b] transition hover:bg-emerald-300 disabled:opacity-60"
-      >
+      <button type="submit" disabled={loading} className="btn-primary mt-1 h-10 w-full">
         {loading ? "Checking…" : "Unlock"}
       </button>
     </form>

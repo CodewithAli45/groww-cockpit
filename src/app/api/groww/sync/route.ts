@@ -1,5 +1,7 @@
 import { createHmac, createHash } from "node:crypto";
 import { NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
+import { applySecurityHeaders, requireApiAuth } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { calculateGrowwTrade } from "@/lib/growwMath";
 
@@ -152,7 +154,9 @@ function pairRoundTrips(orders: Order[]): PairedTrade[] {
   return rows;
 }
 
-export async function POST() {
+export async function POST(request: NextRequest) {
+  const denied = requireApiAuth(request);
+  if (denied) return denied;
   try {
     const token = await getAccessToken();
     const [orderData, positions, margins] = await Promise.all([
@@ -184,10 +188,10 @@ export async function POST() {
       const { error } = await supabase.from("trades").upsert(rows, { onConflict: "groww_order_id" });
       if (error) throw new Error(`Supabase upsert failed: ${error.message}`);
     }
-    return NextResponse.json({ ok: true, synced: rows.length, availableMargin: margins, openPositions: positions });
+    return applySecurityHeaders(NextResponse.json({ ok: true, synced: rows.length, availableMargin: margins, openPositions: positions }));
   } catch (error) {
     const message = error instanceof Error ? error.message : "Groww sync failed.";
     const missing = /missing|token|expired|unauthor/i.test(message);
-    return NextResponse.json({ ok: false, synced: 0, message: missing ? `${message} Manual trade logging remains available.` : message }, { status: missing ? 200 : 502 });
+    return applySecurityHeaders(NextResponse.json({ ok: false, synced: 0, message: missing ? `${message} Manual trade logging remains available.` : message }, { status: missing ? 200 : 502 }));
   }
 }

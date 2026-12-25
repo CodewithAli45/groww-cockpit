@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { applySecurityHeaders, requireApiAuth } from "@/lib/auth";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 
 export const runtime = "nodejs";
@@ -32,6 +33,8 @@ async function fetchLevels(symbol: string, today: string): Promise<MarketLevel> 
 }
 
 export async function POST(request: NextRequest) {
+  const denied = requireApiAuth(request);
+  if (denied) return denied;
   try {
     const body = await request.json().catch(() => ({}));
     const rawSymbols: unknown[] = Array.isArray(body.symbols) ? body.symbols : DEFAULT_SYMBOLS;
@@ -51,8 +54,8 @@ export async function POST(request: NextRequest) {
     for (const item of previous) if (!levels.some((level) => level.stock === item.stock)) merged.push(item);
     const { error } = await supabase.from("daily_plans").upsert({ trade_date: date, watchlist: merged }, { onConflict: "trade_date" });
     if (error) throw new Error(error.message);
-    return NextResponse.json({ ok: true, tradeDate: date, updated: levels.length, errors });
+    return applySecurityHeaders(NextResponse.json({ ok: true, tradeDate: date, updated: levels.length, errors }));
   } catch (error) {
-    return NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Watchlist fetch failed." }, { status: 502 });
+    return applySecurityHeaders(NextResponse.json({ ok: false, message: error instanceof Error ? error.message : "Watchlist fetch failed." }, { status: 502 }));
   }
 }

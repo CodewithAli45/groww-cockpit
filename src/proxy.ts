@@ -1,72 +1,137 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { AUTH_COOKIE, authCookieOptions, checkAuthToken, clearAuthCookie, createAuthToken, isPasswordConfigured, isSecureRequest } from "@/lib/auth";
+import {
+  AUTH_COOKIE,
+  applySecurityHeaders,
+  authCookieOptions,
+  checkAuthToken,
+  clearAuthCookie,
+  isPasswordConfigured,
+  isSameOriginRequest,
+  isSecureRequest,
+  refreshAuthToken,
+} from "@/lib/auth";
 
-const PUBLIC_PATHS = ["/login", "/api/auth/login", "/api/auth/logout", "/offline.html", "/sw.js", "/manifest.webmanifest", "/icon", "/apple-icon"];
-const ASSET_EXTENSION = /\.(?:png|jpg|jpeg|gif|svg|ico|webp|txt|xml|css|js|map|woff2?)$/;
+const EXACT_PUBLIC_PATHS = new Set([
+  "/login",
+  "/api/auth/login",
+  "/api/auth/logout",
+  "/offline.html",
+  "/sw.js",
+  "/manifest.webmanifest",
+  "/icon",
+  "/apple-icon",
+  "/favicon.ico",
+]);
+
+const PREFIX_PUBLIC_PATHS = ["/_next/static/", "/_next/image/"];
 
 function isPublicPath(pathname: string) {
-  if (PUBLIC_PATHS.some((p) => pathname === p || pathname.startsWith(p + "/"))) return true;
-  if (pathname.startsWith("/_next/")) return true;
-  return ASSET_EXTENSION.test(pathname);
+  if (pathname.includes("\\") || pathname.includes("\0")) return false;
+  if (EXACT_PUBLIC_PATHS.has(pathname)) return true;
+  return PREFIX_PUBLIC_PATHS.some((prefix) => pathname.startsWith(prefix));
 }
 
-function withCookie<T extends NextResponse>(response: T, value: "extend" | "clear" | null, request: NextRequest) {
-  const secure = isSecureRequest(request);
-  if (value === "extend") response.cookies.set({ ...authCookieOptions(secure), value: createAuthToken() });
-  else if (value === "clear") response.cookies.set(clearAuthCookie(secure));
-  return response;
+function redirectToLogin(request: NextRequest, reason?: string) {
+  const { pathname, search } = request.nextUrl;
+  const loginUrl = request.nextUrl.clone();
+  loginUrl.pathname = "/login";
+  loginUrl.search = "";
+  if (pathname && pathname !== "/login" && pathname.startsWith("/") && !pathname.startsWith("//") && !pathname.includes("\\")) {
+    loginUrl.searchParams.set("next", `${pathname}${search || ""}`);
+  }
+  if (reason) loginUrl.searchParams.set("reason", reason);
+  const res = NextResponse.redirect(loginUrl);
+  res.cookies.set(clearAuthCookie(isSecureRequest(request)));
+  return applySecurityHeaders(res);
 }
 
 export function proxy(request: NextRequest) {
-  const { pathname, search } = request.nextUrl;
+  const { pathname } = request.nextUrl;
+  const secure = isSecureRequest(request);
+  const isApi = pathname === "/api" || pathname.startsWith("/api/");
 
-  // If no password configured, don't lock the site (avoids accidental lockout during setup).
-  if (!isPasswordConfigured()) return NextResponse.next();
+  // Reject suspicious backslash/null paths outright.
+  if (pathname.includes("\\") || pathname.includes("\0")) {
+    return applySecurityHeaders(new NextResponse("Bad Request", { status: 400 }));
+  }
 
-  const token = request.cookies.get(AUTH_COOKIE)?.value;
-  const state = checkAuthToken(token);
+  // Fail closed when SITE_PASSWORD is not configured.
+  if (!isPasswordConfigured()) {
+    if (pathname === "/login") return applySecurityHeaders(NextResponse.next());
+    if (PREFIX_PUBLIC_PATHS.some((prefix) => pathname.startsWith(prefix)) || pathname === "/favicon.ico") {
+      return NextResponse.next();
+    }
+    if (isApi) {
+      return applySecurityHeaders(
+        NextResponse.json(
+          { ok: false, message: "Authentication is not configured on this server.", reason: "config" },
+          { status: 503 },
+        ),
+      );
+    }
+    return redirectToLogin(request, "config");
+  }
+
+  // Enforce same-origin on mutating API calls.
+  const method = request.method.toUpperCase();
+  if (isApi && method !== "GET" && method !== "HEAD" && method !== "OPTIONS" && !isSameOriginRequest(request)) {
+    return applySecurityHeaders(
+      NextResponse.json({ ok: false, message: "Cross-origin request blocked." }, { status: 403 }),
+    );
+  }
+
+  const rawToken = request.cookies.get(AUTH_COOKIE)?.value;
+  const checked = checkAuthToken(rawToken);
 
   if (isPublicPath(pathname)) {
     if (pathname === "/login") {
-      if (state === "valid") {
-        const url = request.nextUrl.clone();
-        url.pathname = "/";
-        url.search = "";
-        return withCookie(NextResponse.redirect(url), "extend", request);
+      if (checked.status === "valid" && rawToken) {
+        const dest = request.nextUrl.clone();
+        dest.pathname = "/";
+        dest.search = "";
+        const res = NextResponse.redirect(dest);
+        const refreshed = refreshAuthToken(rawToken);
+        if (refreshed) res.cookies.set({ ...authCookieOptions(secure), value: refreshed });
+        return applySecurityHeaders(res);
       }
-      if (state === "expired" || state === "invalid") {
-        const url = request.nextUrl.clone();
-        if (state === "expired") url.searchParams.set("reason", "idle");
-        return withCookie(NextResponse.next(), "clear", request);
-      }
+      const res = applySecurityHeaders(NextResponse.next());
+      if (rawToken) res.cookies.set(clearAuthCookie(secure));
+      return res;
     }
     return NextResponse.next();
   }
 
-  if (state === "valid") {
-    // Sliding window: extend the idle timer on real page/API activity, not on static assets.
-    const response = NextResponse.next();
-    if (!ASSET_EXTENSION.test(pathname)) response.cookies.set({ ...authCookieOptions(isSecureRequest(request)), value: createAuthToken() });
+  if (checked.status === "valid" && rawToken) {
+    const response = applySecurityHeaders(NextResponse.next());
+    // Sliding idle refresh while preserving original issuedAt (hard 12h max lifetime).
+    const refreshed = refreshAuthToken(rawToken);
+    if (refreshed) response.cookies.set({ ...authCookieOptions(secure), value: refreshed });
     return response;
   }
 
-  const expired = state === "expired";
-  if (pathname.startsWith("/api/")) {
-    return withCookie(
-      NextResponse.json({ ok: false, message: expired ? "Session expired after inactivity" : "Unauthorized", reason: expired ? "idle" : undefined }, { status: 401 }),
-      "clear",
-      request,
+  const reason = checked.status === "expired" ? checked.reason : undefined;
+  if (isApi) {
+    const res = NextResponse.json(
+      {
+        ok: false,
+        message:
+          reason === "max_age"
+            ? "Session expired. Please sign in again."
+            : reason === "idle"
+              ? "Session expired after inactivity."
+              : "Unauthorized.",
+        reason,
+      },
+      { status: 401 },
     );
+    res.cookies.set(clearAuthCookie(secure));
+    return applySecurityHeaders(res);
   }
 
-  const loginUrl = request.nextUrl.clone();
-  loginUrl.pathname = "/login";
-  const next = pathname + (search || "");
-  loginUrl.searchParams.set("next", next || "/");
-  if (expired) loginUrl.searchParams.set("reason", "idle");
-  return withCookie(NextResponse.redirect(loginUrl), "clear", request);
+  return redirectToLogin(request, reason);
 }
 
 export const config = {
+  // Run on every route except immutable Next.js static bundles and favicon.
   matcher: ["/((?!_next/static|_next/image|favicon.ico).*)"],
 };

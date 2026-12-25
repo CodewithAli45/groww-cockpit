@@ -27,7 +27,7 @@ export interface TradeMathResult {
 const round2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 function brokerage(legValue: number): number {
-  return Math.max(Math.min(5, 0.025 * legValue), Math.min(20, 0.001 * legValue));
+  return round2(Math.max(Math.min(5, 0.025 * legValue), Math.min(20, 0.001 * legValue)));
 }
 
 export function calculateGrowwTrade(input: TradeMathInput): TradeMathResult {
@@ -35,18 +35,20 @@ export function calculateGrowwTrade(input: TradeMathInput): TradeMathResult {
   const leverage = input.leverage ?? 5;
   const entryVal = entryPrice * qty;
   const exitVal = exitPrice * qty;
-  const turnover = entryVal + exitVal;
+  const buyValue = side === "BUY" ? entryVal : exitVal;
+  const sellValue = side === "BUY" ? exitVal : entryVal;
+  const turnover = buyValue + sellValue;
   const grossPnl = (side === "BUY" ? exitPrice - entryPrice : entryPrice - exitPrice) * qty;
-  const brokerageTotal = brokerage(entryVal) + brokerage(exitVal);
-  const exchange = turnover * 0.0000307;
-  const sebi = turnover * 0.000001;
-  const ipft = turnover * 0.000001;
-  const gst = (brokerageTotal + exchange + sebi + ipft) * 0.18;
-  const stt = (side === "BUY" ? exitVal : entryVal) * 0.00025;
-  const stamp = (side === "BUY" ? entryVal : exitVal) * 0.00003;
-  const brokGst = brokerageTotal + gst;
-  const statTaxes = stt + stamp + sebi + ipft;
-  const totalCharges = brokGst + statTaxes + exchange;
+  const brokerageTotal = round2(brokerage(entryVal) + brokerage(exitVal));
+  // Round STT and Stamp Duty to the nearest whole rupee (Groww contract note rule).
+  const stt = Math.round(sellValue * 0.00025);
+  const stamp = Math.round(buyValue * 0.00003);
+  // Exchange Txn and IGST stay at 2 decimal places.
+  const exchange = round2(turnover * 0.0000307);
+  const gst = round2((brokerageTotal + exchange) * 0.18);
+  const brokGst = round2(brokerageTotal + gst);
+  const statTaxes = round2(stt + stamp);
+  const totalCharges = round2(brokerageTotal + exchange + gst + stt + stamp);
   const breakevenMove = qty > 0 ? totalCharges / qty : 0;
   const breakevenPrice = entryPrice + (side === "BUY" ? breakevenMove : -breakevenMove);
   const plannedRisk = input.stopLoss == null ? 0 : Math.abs(entryPrice - input.stopLoss) * qty;

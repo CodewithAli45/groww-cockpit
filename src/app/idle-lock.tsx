@@ -51,7 +51,7 @@ export default function IdleLock({ enabled }: { enabled: boolean }) {
         lastActivity = Date.now();
         schedule();
         void fetch("/api/auth/ping", { method: "POST", cache: "no-store" }).then((res) => {
-          if (res.status === 401) void lock();
+          if (res.status === 401 || res.status === 503) void lock();
         }).catch(() => undefined);
       }
     };

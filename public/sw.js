@@ -1,12 +1,28 @@
-const CACHE_NAME = "groww-cockpit-shell-v1";
-const APP_SHELL = ["/", "/offline.html", "/manifest.webmanifest"];
+const CACHE_NAME = "groww-cockpit-shell-v2";
+const APP_SHELL = ["/offline.html", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
-  event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(APP_SHELL)).then(() => self.skipWaiting()));
+  event.waitUntil(
+    caches
+      .open(CACHE_NAME)
+      .then((cache) => cache.addAll(APP_SHELL))
+      .then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener("activate", (event) => {
-  event.waitUntil(caches.keys().then((keys) => Promise.all(keys.filter((key) => key.startsWith("groww-cockpit-") && key !== CACHE_NAME).map((key) => caches.delete(key)))).then(() => self.clients.claim()));
+  event.waitUntil(
+    caches
+      .keys()
+      .then((keys) =>
+        Promise.all(
+          keys
+            .filter((key) => key.startsWith("groww-cockpit-") && key !== CACHE_NAME)
+            .map((key) => caches.delete(key)),
+        ),
+      )
+      .then(() => self.clients.claim()),
+  );
 });
 
 self.addEventListener("fetch", (event) => {
@@ -15,17 +31,29 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || url.origin !== self.location.origin || url.pathname.startsWith("/api/")) return;
 
   if (request.mode === "navigate") {
-    event.respondWith(fetch(request).then((response) => {
-      if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put("/", response.clone()));
-      return response;
-    }).catch(async () => (await caches.match("/")) || (await caches.match("/offline.html"))));
+    // Network-only for app pages so the auth proxy always decides access.
+    // Never serve a cached authenticated page (which would bypass the password gate).
+    event.respondWith(
+      fetch(request).catch(async () => (await caches.match("/offline.html")) || Response.error()),
+    );
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname === "/manifest.webmanifest" || url.pathname === "/icon" || url.pathname === "/apple-icon") {
-    event.respondWith(caches.match(request).then((cached) => cached || fetch(request).then((response) => {
-      if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
-      return response;
-    })));
+  if (
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname === "/manifest.webmanifest" ||
+    url.pathname === "/icon" ||
+    url.pathname === "/apple-icon"
+  ) {
+    event.respondWith(
+      caches.match(request).then(
+        (cached) =>
+          cached ||
+          fetch(request).then((response) => {
+            if (response.ok) void caches.open(CACHE_NAME).then((cache) => cache.put(request, response.clone()));
+            return response;
+          }),
+      ),
+    );
   }
 });
