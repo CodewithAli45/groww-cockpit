@@ -205,6 +205,7 @@ export default function Home() {
   const wins = metrics.filter((item) => item.netPnl > 0).length;
   const winRate = metrics.length ? wins / metrics.length * 100 : 0;
   const expectancy = metrics.length ? totalNet / metrics.length : 0;
+  const totalNetPct = sandboxCapital > 0 ? (totalNet / sandboxCapital) * 100 : null;
   const balance = sandboxCapital + totalNet;
   const dailyLocked = netToday <= -balance * 0.02;
   const draft = useMemo(() => {
@@ -546,7 +547,22 @@ export default function Home() {
           <p className="mt-2 truncate text-[22px] font-bold tracking-tight text-slate-900 tabular-nums">{money(balance)}</p>
           <p className="mt-1.5 truncate text-[11px] text-slate-500 tabular-nums">Capital {money(sandboxCapital)} {totalNet >= 0 ? "+" : "−"} {money(Math.abs(totalNet))}</p>
         </div>
-        <Kpi label="Today's net P&L" value={money(netToday)} positive={netToday >= 0} hint={`${todayMetrics.length} completed trade${todayMetrics.length === 1 ? "" : "s"}`}/>
+        <div className="kpi-card px-5 py-4" data-tone={netToday >= 0 ? "emerald" : "rose"}>
+          <p className="text-[10px] font-bold uppercase tracking-[.13em] text-slate-500">NET P&amp;L</p>
+          <div className="mt-2 grid gap-1">
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Today</span>
+              <p className={`truncate text-[22px] font-bold tracking-tight tabular-nums ${netToday >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{money(netToday)}</p>
+            </div>
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">Total</span>
+              <p className={`truncate text-[22px] font-bold tracking-tight tabular-nums ${totalNet >= 0 ? "text-emerald-700" : "text-rose-700"}`}>{money(totalNet)}</p>
+            </div>
+          </div>
+          <p className={`mt-1.5 truncate text-right tabular-nums ${totalNetPct === null ? "text-[11px] font-medium text-slate-500" : `text-xs font-bold ${totalNet >= 0 ? "text-emerald-700" : "text-rose-700"}`}`}>
+            {totalNetPct === null ? "Set capital to see return %" : `${totalNetPct >= 0 ? "+" : ""}${totalNetPct.toFixed(2)}% on capital`}
+          </p>
+        </div>
         <Kpi label="Win rate" value={`${winRate.toFixed(2)}%`} hint={`${wins} wins · ${metrics.length} total`}/>
         <Kpi label="Expectancy / trade" value={money(expectancy)} positive={expectancy >= 0} hint="Average net result"/>
         <div className="kpi-card col-span-2 flex items-center justify-between gap-3 px-5 py-4 lg:col-span-1" data-tone={guardrail.tone === "good" ? "emerald" : guardrail.tone === "warn" ? "amber" : "rose"}>
